@@ -1,6 +1,26 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.0
+---------------------
+
+First release: 0.15 renamed, no other change. Everything since the OSSC CVBS
+Decoder 1.0, in short:
+
+- Line TBC for VHS: each line re-timed on its own sync, sampled with the 27MHz
+  crystal; the line timing from the raw SOG of the TVP7002 through a hsync
+  flywheel (locked only to a period of at least 3/4 of the line), the field
+  timing through a vertical flywheel.
+- Frame lock to the tape: one output frame per tape frame, the blanking lines
+  lengthened or shortened by at most the Frame lock step (default 2 clocks).
+- HDMI output only, exact CEA timings: View (576p / 480p, bob) and Archive
+  (576i / 480i). The HDMI link stays up through stop, pause, search and
+  missing sync.
+- VHS colour decoding: burst check, PAL delay line, black level measured on
+  the picture lines only.
+- Mask left / right / top / bottom.
+- Composite and S-Video, PAL and NTSC (and PAL-60, NTSC 4.43, PAL-M, PAL-N).
+
 VHS firmware 0.15 (test)
 ------------------------
 

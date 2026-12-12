@@ -1,24 +1,22 @@
-OSSC CVBS Decoder firmware
-==========================
+OSSC VHS firmware
+=================
 
 An unofficial secondary firmware for the [Open Source Scan Converter](https://github.com/marqs85/ossc)
-that turns the OSSC into a **composite video and S-Video decoder (PAL and
-NTSC)**: the colour decoding is done in the FPGA, and the picture comes out in
-**RGB on HDMI**, either at the source's own 15kHz timing (240p / 288p / 480i /
-576i) for RGB CRTs and 15kHz monitors (through an HDMI→VGA DAC and a
-VGA→SCART or BNC cable), or line doubled / tripled / quadrupled for HDMI TVs.
-No frame buffer, no added frame of lag.
+that turns the OSSC into a **VHS player companion with a line TBC**: it decodes
+the composite or S-Video output of a VCR (PAL and NTSC) in the FPGA, corrects
+the timebase errors of the tape line by line, and outputs a **standard, steady
+HDMI signal** for HDMI TVs and USB capture cards.
 
-It is a sibling of the [OSSC Downscaler](https://github.com/manfredi90/OSSC-Downscaler)
-(HD → 15kHz) and of the [OSSC Downscaler HD](https://github.com/manfredi90/OSSC-Downscaler-HD)
-(HD → 1080i / 540p). All of them run from the OSSC's secondary firmware slot
-("Launch 2nd FW"), so only one can be installed at a time; none touches the
-official firmware: power cycling the OSSC always boots the official firmware
-again.
+It is derived from the [OSSC CVBS Decoder](https://github.com/manfredi90/OSSC-CVBS)
+and is a sibling of the [OSSC Downscaler](https://github.com/manfredi90/OSSC-Downscaler)
+and the [OSSC Downscaler HD](https://github.com/manfredi90/OSSC-Downscaler-HD).
+All of them run from the OSSC's secondary firmware slot ("Launch 2nd FW"), so
+only one can be installed at a time; none touches the official firmware: power
+cycling the OSSC always boots the official firmware again.
 
 
 > **Unofficial, experimental and AI.** This project was made with the help of AI. The code was written together with Claude. It's an unofficial fork of the original OSSC firmware.
-> Use at your own risk. I am not responsible for any damage to the OSSC or the monitor
+> Use at your own risk. I am not responsible for any damage to the OSSC, the VCR or the display.
 
 
 Thanks
@@ -27,21 +25,34 @@ Thanks
 This project was only possible because the OSSC project is an incredible project and has confirmed its versatility over the years. Thanks to Markus Hiienkari, all the credit goes to him.
 
 
+What it does
+------------
+
+* **Line TBC.** Every line is re-timed on its own sync and sampled with the
+  OSSC's 27MHz crystal: wobbly verticals, skew and line jitter of the tape are
+  removed before the picture reaches the TV or the capture card.
+* **Frame lock to the tape.** The output follows the tape's own frame rate,
+  one output frame per tape frame: no dropped or repeated frames, so audio and
+  video stay in sync over long captures.
+* **Robust sync.** The line timing comes from the raw sync of the TVP7002.
+  Copy protection pulses (Macrovision)
+  and missing or spurious syncs do not disturb the picture.
+* **Standard HDMI output.** Exact CEA timings (576i / 576p / 480i / 480p) from
+  the crystal. The HDMI link is never dropped: stop, play, pause and fast
+  forward keep the capture running.
+* **VHS colour decoding.** Burst check against colour stripe protection and
+  burst dropouts, PAL delay line against Hanover bars, black level measured on
+  the picture lines only (no pumping blacks).
+* **Border masks** to hide the line ends and the head switching at the bottom
+  of the picture.
+
+Tested with PAL VCRs and tapes (prerecorded with copy protection and home
+recordings) and with an NTSC VCR through S-Video.
+
+
 Safety
 ------
 
-* **15kHz output by default.** With **Output** on 15kHz, three independent
-  layers keep the output at 15kHz:
-  1. the output timing is the source's own (15kHz in, 15kHz out);
-  2. no sync or an unsupported input shows an internal 15kHz test pattern;
-  3. a hardware watchdog in the FPGA, independent of the CPU, blanks video and
-     all syncs if the output line rate leaves the 15kHz range.
-* **Line2x / Line3x / Line4x are for HDMI TVs and multisync monitors only.**
-  The watchdog is off while one of them is selected, and the choice is saved
-  with the settings: after saving it, the OSSC starts at 31 / 47 / 63kHz (test
-  pattern included). **Do not connect a 15kHz monitor then**: set Output back
-  to 15kHz first (the OSSC's LCD shows the menu, so it can be done with the
-  remote control without a picture).
 * **The official firmware is never modified.** The image only fits the
   secondary slot (flash 0x80000–0xEFFFF). This firmware's settings live in a
   single sector of its own (0xF0000) and it never reads or writes the official
@@ -53,132 +64,91 @@ Requirements
 
 * OSSC board (tested on rev 1.8) with the official firmware (tested with 1.22)
   as the primary firmware
-* Connections:
-
-  ![Connections](docs/connections.svg)
-
-* Composite or S-Video source on the **AV2** RCA jacks:
+* A VCR with composite or S-Video output, on the **AV2** RCA jacks:
 
   | Input | Connection |
   |-------|------------|
   | AV2 Composite | composite video on the AV2 **Y** (green) jack |
   | AV2 S-Video   | S-Video **Y** on the AV2 Y (green) jack, **C** on the AV2 **Pb** (blue) jack (S-Video to 2 RCA adapter required) |
 
-* Display:
-  * **15kHz:** OSSC HDMI output → HDMI-to-VGA DAC → VGA-to-SCART (or VGA/BNC)
-    cable → 15kHz RGB display. Composite sync for SCART can be sent on the
-    HSYNC line ("CSync on HSYNC"). As with the OSSC Downscaler, not every DAC
-    handles 15kHz signals: DACs that work with the MiSTer FPGA's Direct Video
-    mode also work here.
-  * **HDMI TVs:** Output on Line2x (720x480p / 720x576p, a standard HDMI
-    format), Line3x or Line4x, CSync Off (H+V). The output clock follows the
-    source line rate and every frame has the same length: some HDMI TVs that
-    show a black frame now and then with the official firmware keep a steady
-    picture with this one.
-  * **VGA monitors:** Output on Line2x (31kHz), CSync Off (H+V), through an
-    HDMI→VGA DAC and a plain VGA cable.
+* Audio: the VCR's audio on the OSSC audio input, embedded in the HDMI output
+  (Audio options as in the official firmware)
+* An HDMI TV or an HDMI capture card
 
 
-Supported inputs and outputs
-----------------------------
+Outputs
+-------
 
-| Input | Colour systems | Timing |
-|-------|----------------|--------|
-| AV2 Composite, AV2 S-Video | **Auto** (default), PAL, NTSC, PAL-60, NTSC 4.43, PAL-M, PAL-N | 240p, 288p, 480i, 576i (standard and non-standard timings, e.g. NES and SNES) |
-
-| Output | Lines (NTSC / PAL) | Pixel clock | Notes |
-|--------|--------------------|-------------|-------|
-| 15kHz | as the source | ~27MHz | for CRTs and 15kHz monitors |
-| Line2x 31kHz | 525 / 625 (480p / 576p) | ~27MHz | 720x480p / 720x576p (HDMI VIC 2/3, 17/18) |
-| Line3x 47kHz | 786 / 936 | ~40.5MHz | not a CEA mode (as the official firmware's Line3x) |
-| Line4x 63kHz | 1048 / 1248 | ~54MHz | not a CEA mode; the sharpest in the tests on an HDMI TV |
-
-With the 27MHz xtal sample clock (default) the output clock follows the
-source line rate (within 1% of the nominal one), so that the output frames
-keep pace with the source frames with no frame buffer.
+| Output | PAL | NTSC | Best for |
+|--------|-----|------|----------|
+| **View (progress)** (default) | 720x576p 50Hz | 720x480p 60Hz | every TV and capture card; film and video keep all 50 / 60 fields per second (bob) |
+| **Archive (interl)** | 720x576i 50Hz | 720x480i 60Hz | TVs with a good deinterlacer; capture cards that record interlaced video as it is |
 
 
 Installation
 ------------
 
-1. Copy `ossc_cv_vX.Y.bin` to a micro SD card.
+1. Copy `ossc_vhs_vX.Y.bin` to a micro SD card.
 2. In the **official** firmware, install it with the firmware update function
    of the settings menu. The image carries the secondary-firmware key, so it
-   is written to the secondary slot only (it replaces the OSSC Downscaler or
-   the OSSC Downscaler HD if one of them was installed).
-3. Start it with **Launch 2nd FW**. The LCD shows `CV vX.Y 15kHz` and the
-   OSSC outputs the test pattern until a source is found.
+   is written to the secondary slot only (it replaces the OSSC CVBS Decoder or
+   the OSSC Downscalers if one of them was installed).
+3. Start it with **Launch 2nd FW**. The LCD shows `OSSC VHS` and the version.
 4. Press button 5 on the remote control for **AV2 Composite** or button 2 for
    **AV2 S-Video**.
-5. In the **CVBS decoder** menu, select the **Output** for your display:
-   15kHz for CRTs and 15kHz monitors, Line2x / Line3x / Line4x for HDMI TVs
-   (see **Safety**).
-6. Select the sync type with **CSync on HSYNC**: Off (H+V) for HDMI TVs, XOR /
-   AND / Standard for RGBS monitors through an HDMI→VGA DAC. Then save with
+5. Choose the **Output** in the **VHS decoder** menu, then save with
    **Settings opt. → Save settings**.
 
-Buttons on the OSSC: the 1st one switches between AV2 Composite and AV2
-S-Video; the 2nd one has no function in this firmware. The other inputs (AV1,
-AV3) are not available. **Initial input** (Settings opt.): AV2 Composite
-(default), AV2 S-Video or Last used.
-
+The 1st button on the OSSC switches between AV2 Composite and AV2 S-Video.
 To return to the official firmware, power cycle the OSSC.
 
 
 Menu
 ----
 
-### CVBS decoder
+### VHS decoder
 
 | Item | Values | |
 |------|--------|---|
-| Output | 15kHz, Line2x 31kHz, Line3x 47kHz, Line4x 63kHz | see the outputs table and **Safety**. Saved with the settings |
-| Color system | Auto, PAL, NTSC, PAL-60, NTSC 4.43, PAL-M, PAL-N | Auto (default) recognizes the system by itself; force it only for a source that is misdetected |
-| Saturation | 0–200% | |
+| Output | Archive (interl), View (progress) | see **Outputs**. Default View |
+| Color system | Auto, PAL, NTSC, PAL-60, NTSC 4.43, PAL-M, PAL-N | Auto (default) recognizes the system by itself |
+| Saturation | 0–200% | default 100% |
 | Hue | ±30 deg | |
-| Contrast | 50–160% | |
-| NTSC 7.5 IRE | Auto, Off, On | NTSC "setup": black 7.5 IRE above the blank level (NTSC-M, PAL-M). On: removed, so that black is black again (gain x100/92.5, white stays white). **Auto** (default): on with NTSC, NTSC 4.43 and PAL-M. If dark greys look crushed, set Off |
+| Contrast | 50–160% | default 100% |
+| NTSC 7.5 IRE | Auto, Off, On | NTSC "setup" removed, so that black is black. Auto (default): on with NTSC, NTSC 4.43 and PAL-M |
 | Brightness | ±31 | |
-| Sharpness | Off, 1–7 | luma peaking: sharper pixel edges. No boost at DC or at the highest frequencies (no extra noise). Default Off |
-| Luma notch | Adaptive, Off, Simple | **Adaptive** (default): sharp outlines and fine pixels, no grey halo beside them (NTSC and PAL). **Simple**: plain notch. **Off**: full bandwidth luma, the colour subcarrier shows as dot crawl |
-| Edge color sup. | Off, Low, Medium, High | chroma attenuated around sharp luma edges: less colour fringing at black / white edges, softer colour edges and dark bands between colours of very different brightness at high settings. Always off with S-Video. Default Low |
-| CSync on HSYNC | Off (H+V), XOR, AND, Standard | Off (default) for HDMI TVs; composite sync types are for RGBS monitors through an HDMI→VGA DAC; Standard has equalizing pulses and serrated vsync |
-| HDMI range | Full (0-255), Lim. (16-235), Lim. (16-255) | RGB levels sent on HDMI. Full is right for most TVs and DACs; use Limited if blacks look grey or whites are clipped |
-| H. position | ±40 | moves the picture horizontally |
-| V. position | ±12 | moves the picture vertically |
+| Sharpness | Off, 1–7 | luma peaking. Default Off |
+| Luma notch | On, Off | colour subcarrier removed from the luma (Off: full bandwidth luma, dot crawl). Default On; always off with S-Video |
+| PAL delay line | On, Off | chroma of two lines averaged (PAL): no Hanover bars. Default On |
+| HDMI range | Full (0-255), Lim. (16-235), Lim. (16-255) | |
+| H. position / V. position | ±40 / ±12 | moves the picture |
+| Mask left / right | 0–64 px | picture borders shown black (pixels of the 720 wide picture) |
+| Mask top / bottom | 0–40 lines | picture borders shown black (lines of a field) |
 
-### CVBS advanced
+### VHS advanced
 
-Technical settings: the defaults are right for most sources.
+Technical settings: the defaults are right for most VCRs.
 
 | Item | Values | |
 |------|--------|---|
-| ADC gain | 0–15 | TVP7002 coarse gain (full scale shown in Vpp), default 2 |
-| ADC offset | ±31 | blank level = ADC code 128 + offset (default -31: ~97, shown as `L` in the diagnostics) |
-| Burst position | 120–220 | start of the burst gate, samples after the hsync leading edge (default 165) |
-| Clamp position | 0–120 | TVP7002 clamp start, samples after the hsync trailing edge (default 92: after the burst) |
-| Sample clock | Line-locked, 27MHz xtal | 27MHz xtal (default): steady colour phase, lines re-timed on their sync, output timing from the crystal. Line-locked: the TVP7002 H-PLL locked to the hsync (the colour phase drifts along the line) |
-| Line re-timing | On, Off | 27MHz xtal only: each line re-timed on its sync, so the picture does not shake. Off only for tests. Default On |
-| Ref. filter | Auto, Off, On | colour reference averaged over the lines (less line to line colour noise). Auto (default): On with the xtal clock, Off line-locked |
-| Adv. timing | | as in the official firmware |
-| Diagnostics > Decoder diag. | | `Bn` burst level, `Ln` blank level (ADC code), then `K` colour killer / `P` PAL burst alternation / `N` none (NTSC), `3`: 3-line luma notch |
-| Diagnostics > Sync diag. | | per second: `O` output frames, `F` input frames, `S` output resyncs (0 once locked) |
-| Diagnostics > Xtal timing | | `L` line period (27MHz clocks), `O` output line length, then the output lag made up per frame (clocks; `O..>..`: being redone) |
-| Diagnostics > Event count. | | since power on: `P` setups, `U` register updates |
-
-The LCD shows the mode and the colour system on the first row and the
-diagnostics on the second.
-
-Settings are saved with **Settings opt. → Save settings** (stored in this
-firmware's own sector, independent of the official profiles). The OSSC
-Downscaler and the OSSC Downscaler HD use the same sector with different
-formats: settings are not carried over when switching between them, each
-starts from its defaults.
+| ADC gain | 0–15 | TVP7002 coarse gain, default 2 |
+| ADC offset | ±31 | blank level = ADC code 128 + offset, default -31 |
+| Burst position | 120–220 | start of the burst gate, default 165 |
+| Clamp position | 0–120 | TVP7002 clamp start, default 92 |
+| Frame lock step | 1, 2, 4, 8 clocks | largest change of a blanking line's length when the output follows the tape. Default 2 (larger steps can make some capture dongles take a frame one line off) |
+| Line re-timing | On, Off | each line re-timed on its sync. Off only for tests |
+| Ref. filter | Auto, Off, On | colour reference averaged over the lines |
+| Diagnostics > VHS timing | | `E` output frame lock offset (clocks; `E lost`: lock lost at least once) |
+| Diagnostics > VHS events | | `B` black level range over a field, `P` setups since power on, `R` output resyncs since power on |
+| Diagnostics > Decoder diag., Sync diag., Xtal timing, Event count. | | as in the OSSC CVBS Decoder |
 
 
 Known issues and limitations
 ----------------------------
 
+* **No dropout compensation** yet: dropouts of the tape show as they are.
+* Pause, slow motion and search show the VCR's picture as it is (as on a CRT);
+  returning to play takes a moment to lock again (the HDMI link stays up).
 * SECAM is not supported.
 
 
@@ -187,18 +157,20 @@ Building
 
 The firmware is built by GitHub Actions (`.github/workflows/build.yml`) with
 Quartus Lite and the RISC-V toolchain (four fitter seeds in parallel, the best
-timing is kept); the output is `ossc_cv_vX.Y.bin`, with the version taken
+timing is kept); the output is `ossc_vhs_vX.Y.bin`, with the version taken
 from `DS_VERSION` in `software/sys_controller/inc/firmware.h`. See
 [README_OSSC.md](README_OSSC.md) for the original OSSC build instructions.
 
-`sim/cvbs/cvbs_sim.py` generates PAL / NTSC / S-Video test signals (colour
-bars, stripes, subcarrier and line rate errors, noise, vertical blanking) and
-runs the decoder RTL with Icarus Verilog.
+Simulations (Verilator / Icarus Verilog): `sim/cvbs` (decoder, PAL / NTSC test
+signals with a VHS timebase model), `sim/scan` (line buffer and frame lock,
+VHS model and splices), `sim/fe` (sync measurement and field parity, missing
+and spurious vsyncs), `sim/fw` (hsync flywheel).
 
 
 Credits and license
 -------------------
 
 * Based on the [Open Source Scan Converter](https://github.com/marqs85/ossc)
-  by Markus Hiienkari and contributors (see [CREDITS](CREDITS)).
+  by Markus Hiienkari and contributors (see [CREDITS](CREDITS)), through the
+  [OSSC CVBS Decoder](https://github.com/manfredi90/OSSC-CVBS).
 * License: GPLv3, same as the OSSC project (see [LICENSE](LICENSE)).
