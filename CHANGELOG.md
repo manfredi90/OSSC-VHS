@@ -1,6 +1,20 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.0.2 (test)
+------------------------------
+
+### Changed
+- Frame lock: picture lines never change again (1.0.1 changed them by 1
+  clock: a TV showed single lines shifted by a few pixels, also on the OSD).
+  The correction uses the blanking lines above the picture (as 1.0) and below
+  it (second line after the picture to the second last line of the field),
+  and the step per line is now chosen at every input frame: the smallest of
+  1, 2, 4, 8 clocks that makes up the lag in the blanking lines of a field,
+  at most Frame lock step (default 2 clocks again). sim/scan, 576i Archive
+  on a steady VCR (0ppm): blanking lines within 1 clock of 1728 (1.0: up to
+  2); picture lines always 1728; resyncs as 1.0.
+
 OSSC VHS firmware 1.0.1 (test)
 ------------------------------
 
