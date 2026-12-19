@@ -1,0 +1,9 @@
+seeds/seed-2 worst setup slack 0.851
+seeds/seed-1: -1.501
+seeds/seed-2: 0.851
+seeds/seed-3: -0.408
+seeds/seed-4: 
+seeds/seed-5: 0.521
+seeds/seed-6: 0.003
+seeds/seed-7: -0.462
+seeds/seed-8: -0.382
