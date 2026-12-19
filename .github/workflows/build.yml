@@ -2,7 +2,7 @@ name: Build secondary firmware
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 env:
@@ -182,10 +182,12 @@ jobs:
         run: |
           cd out
           echo "${GITHUB_SHA} run ${GITHUB_RUN_ID}" > BUILD_INFO.txt
-          git init -q -b ci-out
+          # main: ci-out, other branches: ci-out-<branch>
+          OUT=ci-out; [ "${GITHUB_REF_NAME}" = main ] || OUT="ci-out-${GITHUB_REF_NAME}"
+          git init -q -b "$OUT"
           git -c user.name=ci -c user.email=ci@localhost add -A
           git -c user.name=ci -c user.email=ci@localhost commit -q -m "CI output for ${GITHUB_SHA::8}"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-out
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$OUT"
 
       - uses: actions/upload-artifact@v4
         with:

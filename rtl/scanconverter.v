@@ -457,14 +457,14 @@ videogen vg0 (
 // input frame start the output position is compared with its frame start
 // (v_cnt = V_STARTLINE, h_cnt = 0, the alignment of a resync): within half an
 // output line before or after it, no resync; the difference is made up in
-// the back porch lines of the next frame, from the second one after the
-// vsync to 3 lines before the picture, by up to 1 << lock_step clocks per
-// line: lines shortened when the output is behind, lengthened when it is
+// the lines of the next frame (1.1: every line from the second one after the
+// vsync to the second last one of the field), by up to 1 << lock_step clocks
+// per line: lines shortened when the output is behind, lengthened when it is
 // ahead (lag split in half between the two fields of interlaced modes: same
 // field lengths). The line buffer (Line1x: 2 lines, the output reads the
 // previous one; Line2x: 4 lines) leaves about a line of room both ways. A
 // resync (cut) only to lock (start, source change, a jump of half a line or
-// more). Picture lines, line count and vsync position never change.
+// more). Line count, vsync and picture position in the line never change.
 // (CVBS 0.44-1.0: one way only, output lines rounded up and, from 0.46, the
 // output clock on the FPGA PLL following the source.)
 wire [6:0] SL_MAX = 7'd1 << lock_step;
@@ -495,8 +495,14 @@ reg signed [13:0] sl_lag;   // clocks still to make up
 reg signed [13:0] sl_lag2;  // interlaced: the half for the second field
 reg sl_cap;                 // input frame start in soft lock
 reg signed [7:0] sl_cut;    // shortening (> 0) / lengthening (< 0) of the current line
+// VHS 1.1: every line of the field from the second one after the vsync to
+// the second last one (the half line vsync of interlaced output is on the
+// last line), picture lines too: the correction spread over the whole field,
+// at most 1 << lock_step clocks per line (1.0: back porch lines only, up to
+// 3 lines before the picture). The picture position in the line never
+// changes (the line end moves, in the front porch).
 wire [10:0] SL_Z0 = V_SYNCLEN + 2'd2;                  // second line after the vsync
-wire [10:0] SL_Z1 = V_SYNCLEN + V_BACKPORCH - 2'd3;    // 3 lines before the picture
+wire [10:0] SL_Z1 = V_TOTAL - 1'b1;                    // second last line of the field
 wire sl_zone = resync_always & (v_cnt >= SL_Z0) & (v_cnt < SL_Z1);
 wire signed [7:0] SL_MAXS = $signed({1'b0, SL_MAX});
 wire [12:0] sl_hend = H_TOTAL - 1'b1 - {{5{sl_cut[7]}}, sl_cut};

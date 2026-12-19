@@ -1,6 +1,22 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.0.1 (test)
+------------------------------
+
+### Changed
+- Frame lock: the correction is spread over every line of the field (from the
+  second line after the vsync to the second last one, picture lines too)
+  instead of the back porch lines only, at most Frame lock step clocks per
+  line; default Frame lock step 1 clock (was 2). Every output line is now
+  within 1 clock of the CEA length (864 / 858, Archive 1728 / 1716): for
+  broadcast equipment that measures every line (a Blackmagic UpDownCross lost
+  lock every ~2 s with 1.0). The picture position in the line never changes
+  (the line end moves, in the front porch). sim/scan runvhs.sh: with 1 clock
+  1.0 resynced at +-100 and 300ppm (35 lines x 1 clock per frame not enough),
+  now one resync (the start) at every rate, lines 863..865 at most, no bad
+  picture lines; tape splices as before.
+
 OSSC VHS firmware 1.0
 ---------------------
 

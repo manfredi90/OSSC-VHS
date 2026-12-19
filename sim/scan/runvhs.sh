@@ -23,7 +23,14 @@ for v in V[3:]:
 alt=all(par[j]!=par[j+1] for j in range(len(par)-1))
 same=all(p==0 for p in par)
 iv=sorted(set(V[j+1]-V[j] for j in range(3,len(V)-1)))
-print('resyncs %d | picture lines %s | all lines %d..%d | vsync %s | fields %d..%d' % (len(R), dl, min(al), max(al),
+# steady state: lines from 2 fields after the last resync (or after line 2000)
+t0=max((R[-1] if R else 0), H[min(2000,len(H)-1)])
+f=[v for v in V if v>t0]
+t1=f[2] if len(f)>2 else t0
+ss=[H[j+1]-H[j] for j in range(len(H)-1) if H[j]>t1]
+nb=sum(1 for x in ss if x!=h)
+print('resyncs %d | picture lines %s | all lines %d..%d | steady %d..%d (%.1f%% not %d) | vsync %s | fields %d..%d' % (len(R), dl, min(al), max(al),
+      min(ss), max(ss), 100.0*nb/len(ss), h,
       'alternating' if alt else ('line start' if same else 'PARITY ERROR'), iv[0], iv[-1]))
 P
 )
