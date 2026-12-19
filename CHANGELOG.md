@@ -9,6 +9,9 @@ OSSC VHS firmware 1.2
   the test pattern, on the same output timing (TVs and capture devices keep
   the signal). The test pattern is shown only at power-on, until the first
   valid input.
+- OSD status disp. (Settings opt.): default Off (was 5s), so that the
+  resolution badge does not appear at every resync. Settings saved before
+  keep their value.
 
 OSSC VHS firmware 1.1
 ---------------------

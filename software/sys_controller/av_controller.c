@@ -93,7 +93,7 @@ static alt_u8 vhs_seen_sync;
 // Default settings
 const settings_t ts_default = {
     .osd_enable = 1,
-    .osd_status_timeout = 1,
+    .osd_status_timeout = 3,     // VHS 1.2: Off (no resolution badge at every resync / setup)
     .osd_highlight_color = 4,
     .auto_av2_ypbpr = 1,
     .def_input = AV2_RGsB,      // CVBS firmware: AV2 composite / S-Video only
