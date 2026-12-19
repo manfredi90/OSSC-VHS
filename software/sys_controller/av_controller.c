@@ -85,6 +85,11 @@ alt_u8 update_cur_vm;
 // Downscaler firmware: set while the internal 15kHz test pattern ("safe
 // screen") is output instead of the input video
 alt_u8 ds_safe_screen;
+// VHS 1.1.1 (test): "Test: frame jump" (VHS advanced, not saved), and the
+// last output timing registers written (the test changes them for a few
+// fields)
+alt_u8 vhs_test_jump;
+static uint32_t vhs_hv2, vhs_hv3;
 
 // Default settings
 const settings_t ts_default = {
@@ -750,6 +755,12 @@ void update_sc_config()
         xy_out_config.y_offset = y0;
         xy_out_config.y_size = y1 - y0;
     }
+    // VHS 1.1.1: no sync = black screen (the picture fully masked) instead
+    // of the test pattern, on the same output timing
+    if (ds_safe_screen && (cm.avinput != AV_TESTPAT)) {
+        xy_out_config.x_size = 0;
+        xy_out_config.y_size = 0;
+    }
     xy_out_config2.x_start_lb = vm_conf.x_start_lb;
     xy_out_config2.y_start_lb = vm_conf.y_start_lb;
     xy_out_config2.x_rpt = vm_conf.x_rpt;
@@ -863,6 +874,8 @@ void update_sc_config()
     sc->hv_out_config = hv_out_config;
     sc->hv_out_config2 = hv_out_config2;
     sc->hv_out_config3 = hv_out_config3;
+    vhs_hv2 = hv_out_config2.data;
+    vhs_hv3 = hv_out_config3.data;
     sc->xy_out_config = xy_out_config;
     sc->xy_out_config2 = xy_out_config2;
     sc->misc_config = misc_config;
@@ -885,9 +898,14 @@ void show_safe_screen(const char *reason)
     // test pattern generator + PLL reference = 27MHz, 15kHz watchdog on
     // (CVBS firmware: off with a line multiplied Output, the pattern is
     // shown at that output)
-    sys_ctrl &= ~VIDGEN_OFF;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    usleep(10);
+    // (VHS 1.1.1: only for the test pattern input; without sync the scan
+    // converter stays on, its picture masked black, see update_sc_config:
+    // the PLL reference is always the 27MHz one in this firmware)
+    if (cm.avinput == AV_TESTPAT) {
+        sys_ctrl &= ~VIDGEN_OFF;
+        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+        usleep(10);
+    }
 
     ds_pll_active = 0;
     ds_pll_tp = 0;
@@ -899,6 +917,10 @@ void show_safe_screen(const char *reason)
     cvx_active = 0;
     update_osd_size(&vmode_out);
     update_sc_config();
+    if (cm.avinput != AV_TESTPAT) {     // black window set: picture off
+        sys_ctrl |= VIDGEN_OFF;
+        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    }
     // VHS firmware: the safe screen is in the CEA mode of the output, on the
     // same clock: the HDMI TX is set up again only if something it sends
     // changed (first time, PLL reconfigured, other mode / pixel repetition),
@@ -949,6 +971,45 @@ static int cvx_wait_vsync() {
     while (!(IORD_ALTERA_AVALON_PIO_DATA(PIO_1_BASE) & VSYNC_FLAG_MASK))
         if (cvx_now() - t0 > tps/20) return 0;
     return 1;
+}
+
+// VHS 1.1.1 (test): "Test: frame jump", without sync only (black screen):
+// once a second, 4 fields in a row J lines longer, then (the next second) 4
+// fields J lines shorter, by the back porch (vsync to picture), as a soft
+// resync would do: how much a TV / capture device tolerates without losing
+// the signal
+static void vhs_jump_test() {
+    static uint32_t t_last;
+    static int dir;
+    static const uint8_t jl[] = {0, 1, 2, 4, 8, 16, 32};
+    hv_config2_reg r2, m2;
+    hv_config3_reg r3, m3;
+    int j, i;
+
+    if ((cvx_now() - t_last) < alt_timestamp_freq())
+        return;
+    t_last = cvx_now();
+    r2.data = vhs_hv2;
+    r3.data = vhs_hv3;
+    j = jl[vhs_test_jump % 7];
+    if (j > (int)r3.v_backporch - 4)    // keep a back porch of 4 lines
+        j = (int)r3.v_backporch - 4;
+    if (j <= 0)
+        return;
+    m2 = r2;
+    m3 = r3;
+    m2.v_total = r2.v_total + (dir ? -j : j);
+    m3.v_backporch = r3.v_backporch + (dir ? -j : j);
+    dir ^= 1;
+    for (i = 0; i < 4; i++) {
+        if (!cvx_wait_vsync())
+            break;
+        sc->hv_out_config3 = m3;
+        sc->hv_out_config2 = m2;
+    }
+    cvx_wait_vsync();
+    sc->hv_out_config3 = r3;
+    sc->hv_out_config2 = r2;
 }
 
 static uint32_t cvx_lp_from(uint64_t pcnt_sum, uint32_t n) {
@@ -2081,6 +2142,10 @@ int main(int argc, char **argv, char **envp)
         // CVBS xtal Auto: applied output line length checked continuously
         if ((cm.avinput != AV_TESTPAT) && cm.sync_active && !ds_safe_screen && (cm.id >= 0) && cvx_active && (status == NO_CHANGE))
             cvx_check();
+
+        // VHS 1.1.1 (test): frame jump test without sync
+        if (vhs_test_jump && ds_safe_screen && (cm.avinput != AV_TESTPAT))
+            vhs_jump_test();
 
         // CVBS: automatic colour system detection
         if ((cm.avinput != AV_TESTPAT) && cm.sync_active && !ds_safe_screen && (cm.id >= 0) && cvbs_update())

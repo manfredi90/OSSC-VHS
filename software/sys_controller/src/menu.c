@@ -110,6 +110,8 @@ static const char* const cv_std_desc[] = { "Auto", "PAL", "NTSC", "PAL-60", "NTS
 static const char* const cv_notch_desc[] = { "On", "Off" };   // cv_notch_off, cv_paldl_off
 static const char* const cv_out_desc[] = { "Archive (interl)", "View (progress)" };
 static const char* const cv_lockstep_desc[] = { "1 clock", "2 clocks", "4 clocks", "8 clocks" };
+static const char* const vhs_jump_desc[] = { "Off", "1 line", "2 lines", "4 lines", "8 lines", "16 lines", "32 lines" };
+extern alt_u8 vhs_test_jump;    // VHS 1.1.1 (test), not saved
 static const char* const cv_reffilt_desc[] = { "Auto", "Off", "On" };
 static const char* const cv_setup_desc[] = { "Auto", "Off", "On" };
 
@@ -303,6 +305,7 @@ MENU(menu_cvbs_adv, P99_PROTECT({ \
     { "Ref. filter",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.cv_reffilt,   OPT_WRAP,   SETTING_ITEM(cv_reffilt_desc) } } },
     { LNG("<Adv. timing   >","<ｶｸｼｭﾀｲﾐﾝｸﾞ>"),    OPT_SUBMENU,            { .sub = { &menu_advtiming,     &vm_arg_info, vm_select } } },
     { "Diagnostics    >",                       OPT_SUBMENU,            { .sub = { &menu_cvbs_diag, NULL, NULL } } },
+    { "Test: frame jump",                       OPT_AVCONFIG_SELECTION, { .sel = { &vhs_test_jump,   OPT_WRAP,   SETTING_ITEM(vhs_jump_desc) } } },
 }))
 
 MENU(menu_downscaler, P99_PROTECT({ \

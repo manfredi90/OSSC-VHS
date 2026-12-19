@@ -1,6 +1,19 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.1.1 (test)
+------------------------------
+
+### Changed
+- No sync: black screen (picture fully masked, same output timing) instead of
+  the test pattern.
+
+### Test
+- VHS advanced → Test: frame jump (Off, 1-32 lines, not saved): without
+  sync, once a second 4 fields in a row J lines longer, then 4 fields J lines
+  shorter (back porch), as a soft resync would do: how many lines per field a
+  TV / capture device tolerates without losing the signal.
+
 OSSC VHS firmware 1.1
 ---------------------
 
