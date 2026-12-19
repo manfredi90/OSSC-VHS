@@ -1,6 +1,21 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.0.3 (test)
+------------------------------
+
+### Changed
+- Frame lock step: default 8 clocks (was 2), and settings saved with an
+  earlier version get 8 too (the other settings are kept). Since 1.0.2 it is
+  the largest step: the firmware uses the smallest one that keeps up, 1 clock
+  when enough. With 2 clocks a VCR running about 60-120ppm fast could not be
+  followed in 576i / 480i (14 / 10 back porch lines per field, 28 / 20 clocks
+  per field at most): the lag grew until the output resynced, every few
+  seconds (seen as black frames by broadcast equipment; sim/scan, 480i
+  Archive at -58ppm: resync with 2 clocks, lock within 12 clocks with 4 or 8).
+- README: broadcast equipment (Blackmagic recorders and converters) listed
+  as not supported: it rejects any change of the line or frame length.
+
 OSSC VHS firmware 1.0.2 (test)
 ------------------------------
 

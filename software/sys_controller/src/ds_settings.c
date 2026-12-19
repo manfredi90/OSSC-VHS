@@ -29,7 +29,7 @@
 // VHS firmware: own magic (the CVBS / downscaler / HD firmware settings in
 // the same sector have another format and are not loaded)
 #define DS_SETTINGS_MAGIC   0x4F535648  // "OSVH"
-#define DS_SETTINGS_VERSION 4     // 1: VHS 0.1, 2: 0.5 (PAL delay line), 3: 0.12 (line sync source), 4: 0.14 (border masks)
+#define DS_SETTINGS_VERSION 5     // 1: VHS 0.1, 2: 0.5 (PAL delay line), 3: 0.12 (line sync source), 4: 0.14 (border masks), 5: 1.0.3 (Frame lock step 8 clocks, same layout as 4)
 #define V5_TC_LESS          1     // bytes added to avconfig_t in v6
 #define V3_TC_LESS          (2 + V5_TC_LESS)    // bytes added to avconfig_t in v4 and v6
 
@@ -64,7 +64,7 @@ int ds_settings_load() {
     memcpy(&blob, f, sizeof(blob));
 
     if (((blob.magic != DS_SETTINGS_MAGIC) ||
-         (blob.version != DS_SETTINGS_VERSION) ||
+         ((blob.version != DS_SETTINGS_VERSION) && (blob.version != 4)) ||
          (blob.len != sizeof(ds_settings_blob_t)) ||
          (blob.crc != blob_crc(&blob))))
     {
@@ -98,6 +98,10 @@ int ds_settings_load() {
     if (tc.cv_line2x > 1)
         tc.cv_line2x = 1;
     if (tc.cv_lockstep > 3)
+        tc.cv_lockstep = 3;
+    // v1.0.3: Frame lock step is the largest step (the firmware uses the
+    // smallest one that keeps up, 1.0.2): settings saved before get 8 clocks
+    if (blob.version == 4)
         tc.cv_lockstep = 3;
     if (tc.cv_paldl_off > 1)
         tc.cv_paldl_off = 0;

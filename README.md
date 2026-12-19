@@ -135,7 +135,7 @@ Technical settings: the defaults are right for most VCRs.
 | ADC offset | ±31 | blank level = ADC code 128 + offset, default -31 |
 | Burst position | 120–220 | start of the burst gate, default 165 |
 | Clamp position | 0–120 | TVP7002 clamp start, default 92 |
-| Frame lock step | 1, 2, 4, 8 clocks | largest change of a blanking line's length when the output follows the tape. Default 2 (larger steps can make some capture dongles take a frame one line off) |
+| Frame lock step | 1, 2, 4, 8 clocks | largest change of a blanking line's length when the output follows the tape; the firmware uses the smallest step that keeps up (1 clock when enough). Default 8 (a smaller limit can make VCRs running slightly fast resync every few seconds) |
 | Line re-timing | On, Off | each line re-timed on its sync. Off only for tests |
 | Ref. filter | Auto, Off, On | colour reference averaged over the lines |
 | Diagnostics > VHS timing | | `E` output frame lock offset (clocks; `E lost`: lock lost at least once) |
@@ -150,6 +150,11 @@ Known issues and limitations
 * Pause, slow motion and search show the VCR's picture as it is (as on a CRT);
   returning to play takes a moment to lock again (the HDMI link stays up).
 * SECAM is not supported.
+* **Broadcast equipment** (e.g. Blackmagic recorders and converters) expects
+  every line and frame to be exactly the same length and is not supported:
+  to follow the tape without a frame buffer, the output frame length changes
+  slightly from frame to frame. HDMI TVs and consumer capture devices follow
+  it without problems.
 
 
 Building
