@@ -503,7 +503,7 @@ reg signed [7:0] sl_cut;    // shortening (> 0) / lengthening (< 0) of the curre
 // changes (the line end moves, in the front porch).
 wire [10:0] SL_Z0 = V_SYNCLEN + 2'd2;                  // second line after the vsync
 wire [10:0] SL_Z1 = V_TOTAL - 1'b1;                    // second last line of the field
-wire sl_zone = resync_always & (v_cnt >= SL_Z0) & (v_cnt < SL_Z1);
+reg sl_zone;    // registered (v_cnt changes at h_cnt 0, read at h_cnt 2)
 wire signed [7:0] SL_MAXS = $signed({1'b0, SL_MAX});
 wire [12:0] sl_hend = H_TOTAL - 1'b1 - {{5{sl_cut[7]}}, sl_cut};
 
@@ -570,6 +570,7 @@ always @(posedge PCLK_OUT_i) begin
         dst_fid <= (~V_INTERLACED | (V_STARTLINE < (V_TOTAL/2))) ? FID_ODD : FID_EVEN;
         resync_strobe <= 1'b1;
     end else begin
+        sl_zone <= resync_always & (v_cnt >= SL_Z0) & (v_cnt < SL_Z1);
         if (h_cnt == 13'd2) begin
             sl_cut <= ~sl_zone ? 8'sh0 : ((sl_lag > SL_MAXS) ? SL_MAXS : ((sl_lag < -SL_MAXS) ? -SL_MAXS : sl_lag[7:0]));
         end else if (h_cnt == 13'd3) begin

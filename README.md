@@ -156,7 +156,7 @@ Building
 --------
 
 The firmware is built by GitHub Actions (`.github/workflows/build.yml`) with
-Quartus Lite and the RISC-V toolchain (four fitter seeds in parallel, the best
+Quartus Lite and the RISC-V toolchain (eight fitter seeds in parallel, the best
 timing is kept); the output is `ossc_vhs_vX.Y.bin`, with the version taken
 from `DS_VERSION` in `software/sys_controller/inc/firmware.h`. See
 [README_OSSC.md](README_OSSC.md) for the original OSSC build instructions.
