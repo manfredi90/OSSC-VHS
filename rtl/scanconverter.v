@@ -457,8 +457,9 @@ videogen vg0 (
 // input frame start the output position is compared with its frame start
 // (v_cnt = V_STARTLINE, h_cnt = 0, the alignment of a resync): within half an
 // output line before or after it, no resync; the difference is made up in
-// the blanking lines of the next frame (above and below the picture, see
-// SL_Z0 below), by up to 1 << lock_step clocks per line: lines shortened when the output is behind, lengthened when it is
+// the back porch lines of the next frame, from the second one after the
+// vsync to 3 lines before the picture, by up to 1 << lock_step clocks per
+// line (1.0.2: the smallest step that is enough, see SL_Z0 below): lines shortened when the output is behind, lengthened when it is
 // ahead (lag split in half between the two fields of interlaced modes: same
 // field lengths). The line buffer (Line1x: 2 lines, the output reads the
 // previous one; Line2x: 4 lines) leaves about a line of room both ways. A
@@ -494,24 +495,19 @@ reg signed [13:0] sl_lag;   // clocks still to make up
 reg signed [13:0] sl_lag2;  // interlaced: the half for the second field
 reg sl_cap;                 // input frame start in soft lock
 reg signed [7:0] sl_cut;    // shortening (> 0) / lengthening (< 0) of the current line
-// VHS 1.0.2: the blanking lines only (picture lines never change: a TV
-// showed single picture lines shifted by a few pixels when their length
-// changed, 1.0.1), above the picture (second line after the vsync to 3 lines
-// before the picture) and below it (second line after the picture to the
-// second last line of the field: the half line vsync of interlaced output is
-// on the last line). Step per line: the smallest of 1, 2, 4, 8 clocks that
-// makes up the lag of the field in the blanking lines of a field, at most
-// 1 << lock_step (1.0: always 1 << lock_step, lines above the picture only).
+// VHS 1.0.2: picture lines never change (a TV showed single picture lines
+// shifted by a few pixels when their length changed, 1.0.1): the back porch
+// lines, from the second one after the vsync to 3 lines before the picture
+// (480i 10 lines per field, 576i 14, 480p 25, 576p 36). Step per line: the
+// smallest of 1, 2, 4, 8 clocks that makes up the lag of a field in 8 lines,
+// at most 1 << lock_step (1.0: always 1 << lock_step).
 wire [10:0] SL_Z0 = V_SYNCLEN + 2'd2;                  // second line after the vsync
 wire [10:0] SL_Z1 = V_SYNCLEN + V_BACKPORCH - 2'd3;    // 3 lines before the picture
-wire [10:0] SL_B0 = V_SYNCLEN + V_BACKPORCH + V_ACTIVE + 1'b1;  // second line after the picture
-wire [10:0] SL_B1 = V_TOTAL - 1'b1;                    // second last line of the field
 reg sl_zone;            // registered (v_cnt changes at h_cnt 0, read at h_cnt 2)
-reg [10:0] sl_nz;       // blanking lines of a field used (registered)
 reg [3:0] sl_step;      // clocks per line for the current lag
 wire [13:0] sl_lf = sl_lag_abs >> V_INTERLACED;        // lag of a field
-wire [3:0] sl_need = (sl_lf <= {3'b0, sl_nz}) ? 4'd1 : ((sl_lf <= {2'b0, sl_nz, 1'b0}) ? 4'd2 :
-                     ((sl_lf <= {1'b0, sl_nz, 2'b0}) ? 4'd4 : 4'd8));
+wire [3:0] sl_need = (sl_lf[13:3] == 11'h0) ? 4'd1 : ((sl_lf[13:4] == 10'h0) ? 4'd2 :
+                     ((sl_lf[13:5] == 9'h0) ? 4'd4 : 4'd8));
 wire signed [7:0] SL_MAXS = $signed({4'b0, sl_step});
 wire [12:0] sl_hend = H_TOTAL - 1'b1 - {{5{sl_cut[7]}}, sl_cut};
 
@@ -579,8 +575,7 @@ always @(posedge PCLK_OUT_i) begin
         dst_fid <= (~V_INTERLACED | (V_STARTLINE < (V_TOTAL/2))) ? FID_ODD : FID_EVEN;
         resync_strobe <= 1'b1;
     end else begin
-        sl_zone <= resync_always & (((v_cnt >= SL_Z0) & (v_cnt < SL_Z1)) | ((v_cnt >= SL_B0) & (v_cnt < SL_B1)));
-        sl_nz <= (SL_Z1 - SL_Z0) + ((SL_B1 > SL_B0) ? (SL_B1 - SL_B0) : 11'd0);
+        sl_zone <= resync_always & (v_cnt >= SL_Z0) & (v_cnt < SL_Z1);
         if (h_cnt == 13'd2) begin
             sl_cut <= ~sl_zone ? 8'sh0 : ((sl_lag > SL_MAXS) ? SL_MAXS : ((sl_lag < -SL_MAXS) ? -SL_MAXS : sl_lag[7:0]));
         end else if (h_cnt == 13'd3) begin
