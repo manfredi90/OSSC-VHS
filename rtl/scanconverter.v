@@ -459,7 +459,7 @@ videogen vg0 (
 // output line before or after it, no resync; the difference is made up in
 // the back porch lines of the next frame, from the second one after the
 // vsync to 3 lines before the picture, by up to 1 << lock_step clocks per
-// line (1.0.2: the smallest step that is enough, see SL_Z0 below): lines shortened when the output is behind, lengthened when it is
+// line (1.1: the smallest step that is enough, see SL_Z0 below): lines shortened when the output is behind, lengthened when it is
 // ahead (lag split in half between the two fields of interlaced modes: same
 // field lengths). The line buffer (Line1x: 2 lines, the output reads the
 // previous one; Line2x: 4 lines) leaves about a line of room both ways. A
@@ -495,8 +495,8 @@ reg signed [13:0] sl_lag;   // clocks still to make up
 reg signed [13:0] sl_lag2;  // interlaced: the half for the second field
 reg sl_cap;                 // input frame start in soft lock
 reg signed [7:0] sl_cut;    // shortening (> 0) / lengthening (< 0) of the current line
-// VHS 1.0.2: picture lines never change (a TV showed single picture lines
-// shifted by a few pixels when their length changed, 1.0.1): the back porch
+// VHS 1.1: picture lines never change (a TV showed single picture lines
+// shifted by a few pixels when their length changed, test build): the back porch
 // lines, from the second one after the vsync to 3 lines before the picture
 // (480i 10 lines per field, 576i 14, 480p 25, 576p 36). Step per line: the
 // smallest of 1, 2, 4, 8 clocks that makes up the lag of a field in 8 lines,

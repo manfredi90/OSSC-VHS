@@ -1,50 +1,26 @@
 Changelog
 =========
 
-OSSC VHS firmware 1.0.3 (test)
-------------------------------
+OSSC VHS firmware 1.1
+---------------------
 
 ### Changed
-- Frame lock step: default 8 clocks (was 2), and settings saved with an
-  earlier version get 8 too (the other settings are kept). Since 1.0.2 it is
-  the largest step: the firmware uses the smallest one that keeps up, 1 clock
-  when enough. With 2 clocks a VCR running about 60-120ppm fast could not be
-  followed in 576i / 480i (14 / 10 back porch lines per field, 28 / 20 clocks
-  per field at most): the lag grew until the output resynced, every few
-  seconds (seen as black frames by broadcast equipment; sim/scan, 480i
-  Archive at -58ppm: resync with 2 clocks, lock within 12 clocks with 4 or 8).
-- README: broadcast equipment (Blackmagic recorders and converters) listed
-  as not supported: it rejects any change of the line or frame length.
+- Frame lock: the step per line is chosen at every input frame, the
+  smallest of 1, 2, 4, 8 clocks that makes up the lag of a field in the back
+  porch lines, at most Frame lock step (1.0: always Frame lock step). With a
+  steady VCR the back porch lines are within 1 clock of the CEA length (1.0:
+  up to 2). Picture lines never change, as in 1.0.
+- Frame lock step: default 8 clocks (1.0: 2), and settings saved with 1.0 get
+  8 too (the other settings are kept). With 2 clocks a VCR running about
+  60-120ppm fast (seen with a PAL VCR, and with NTSC tapes on a PAL VCR) could
+  not be followed in 576i / 480i (14 / 10 back porch lines per field, 28 / 20
+  clocks per field at most): the lag grew until the output resynced, every
+  few seconds.
+- README: broadcast equipment (e.g. Blackmagic recorders and converters)
+  listed as not supported: it rejects any change of the line or frame length.
 
-OSSC VHS firmware 1.0.2 (test)
-------------------------------
-
-### Changed
-- Frame lock: picture lines never change again (1.0.1 changed them by 1
-  clock: a TV showed single lines shifted by a few pixels, also on the OSD).
-  The correction uses the back porch lines as 1.0, but the step per line is
-  now chosen at every input frame: the smallest of 1, 2, 4, 8 clocks that
-  makes up the lag of a field in 8 lines (the fewest back porch lines used,
-  480i, are 10), at most Frame lock step (default 2 clocks again). sim/scan,
-  576i Archive on a steady VCR (0ppm): back porch lines within 1 clock of
-  1728 (1.0: up to 2); picture lines always 1728; resyncs as 1.0. (Lines
-  below the picture too: did not fit in the FPGA.)
-
-OSSC VHS firmware 1.0.1 (test)
-------------------------------
-
-### Changed
-- Frame lock: the correction is spread over every line of the field (from the
-  second line after the vsync to the second last one, picture lines too)
-  instead of the back porch lines only, at most Frame lock step clocks per
-  line; default Frame lock step 1 clock (was 2). Every output line is now
-  within 1 clock of the CEA length (864 / 858, Archive 1728 / 1716): for
-  broadcast equipment that measures every line (a Blackmagic UpDownCross lost
-  lock every ~2 s with 1.0). The picture position in the line never changes
-  (the line end moves, in the front porch). sim/scan runvhs.sh: with 1 clock
-  1.0 resynced at +-100 and 300ppm (35 lines x 1 clock per frame not enough),
-  now one resync (the start) at every rate, lines 863..865 at most, no bad
-  picture lines; tape splices as before.
+### Build
+- CI with eight fitter seeds (was four).
 
 OSSC VHS firmware 1.0
 ---------------------
