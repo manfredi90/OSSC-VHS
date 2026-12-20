@@ -113,8 +113,8 @@ int ds_settings_load() {
         tc.cv_mask_t = 0;
     if (tc.cv_mask_b > CV_MASK_V_MAX)
         tc.cv_mask_b = 0;
-    if (tc.ds_out_range > 2)
-        tc.ds_out_range = 0;
+    if (tc.ds_out_range > 1)        // VHS 1.3: Lim. (16-255) gone, now Lim. (16-235)
+        tc.ds_out_range = 1;
     // decoder settings out of range: defaults
     if ((tc.cv_std > CV_STD_PALN) || (tc.cv_sat > CV_SAT_MAX) ||
         (tc.cv_hue < SIGNED_NUMVAL_ZERO-CV_HUE_RANGE) || (tc.cv_hue > SIGNED_NUMVAL_ZERO+CV_HUE_RANGE) ||

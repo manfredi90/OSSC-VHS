@@ -465,19 +465,29 @@ end
 
 // (VHS firmware: HDMI only, no 15kHz output watchdog)
 
-// Output registers: 3 stages (select, range scaling product, output pins);
-// syncs and DE follow with the same latency
+// Output registers: 3 stages (select, -, output pins); syncs and DE follow
+// with the same latency. VHS 1.3: the output is YCbCr (R = Cr, G = Y,
+// B = Cb, BT.601 limited); RGB output and its range are done by the HDMI
+// transmitter (1.2: range scaling here)
 reg [7:0] R_o1, G_o1, B_o1, R_o2, G_o2, B_o2;
-reg [15:0] R_p2, G_p2, B_p2;
 reg HS_o1, VS_o1, DE_o1, HS_o2, VS_o2, DE_o2;
-reg [1:0] out_range_r;
-wire [7:0] range_k = (out_range_r == 2'h2) ? 8'd240 : 8'd220;   // 16-255 / 16-235
+reg [23:0] osd_ycc;     // OSD colour {Cr, Y, Cb} of the 3-bit RGB colour
+always @(*) begin
+    case (osd_color)
+        3'd0: osd_ycc = {8'd128, 8'd16,  8'd128};   // black
+        3'd1: osd_ycc = {8'd110, 8'd41,  8'd240};   // blue
+        3'd2: osd_ycc = {8'd34,  8'd145, 8'd54};    // green
+        3'd3: osd_ycc = {8'd16,  8'd170, 8'd166};   // cyan
+        3'd4: osd_ycc = {8'd240, 8'd81,  8'd90};    // red
+        3'd5: osd_ycc = {8'd222, 8'd106, 8'd202};   // magenta
+        3'd6: osd_ycc = {8'd146, 8'd210, 8'd16};    // yellow
+        default: osd_ycc = {8'd128, 8'd235, 8'd128}; // white
+    endcase
+end
 always @(posedge pclk_out) begin
-    out_range_r <= out_range;
-
     // stage 1: picture / OSD
     if (osd_enable) begin
-        {R_o1, G_o1, B_o1} <= {{8{osd_color[2]}}, {8{osd_color[1]}}, {8{osd_color[0]}}};
+        {R_o1, G_o1, B_o1} <= osd_ycc;
     end else begin
         {R_o1, G_o1, B_o1} <= {R_sc, G_sc, B_sc};
     end
@@ -487,18 +497,12 @@ always @(posedge pclk_out) begin
     VS_o1 <= VSYNC_sc;
     DE_o1 <= DE_sc;
 
-    // stage 2: range scaling 16 + round(v * k / 256)
+    // stage 2
     {R_o2, G_o2, B_o2} <= {R_o1, G_o1, B_o1};
-    R_p2 <= R_o1 * range_k + 16'd128;
-    G_p2 <= G_o1 * range_k + 16'd128;
-    B_p2 <= B_o1 * range_k + 16'd128;
     {HS_o2, VS_o2, DE_o2} <= {HS_o1, VS_o1, DE_o1};
 
     // stage 3: output pins
-    if (out_range_r == 2'h0)
-        {HDMI_TX_RD, HDMI_TX_GD, HDMI_TX_BD} <= {R_o2, G_o2, B_o2};
-    else
-        {HDMI_TX_RD, HDMI_TX_GD, HDMI_TX_BD} <= {8'd16 + R_p2[15:8], 8'd16 + G_p2[15:8], 8'd16 + B_p2[15:8]};
+    {HDMI_TX_RD, HDMI_TX_GD, HDMI_TX_BD} <= {R_o2, G_o2, B_o2};
     {HDMI_TX_HS, HDMI_TX_VS, HDMI_TX_DE} <= {HS_o2, VS_o2, DE_o2};
 end
 

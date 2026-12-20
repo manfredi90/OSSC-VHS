@@ -230,7 +230,13 @@ inline void TX_enable(tx_mode_t mode)
 
     //Setup TX configuration
     //TODO: set pclk target and VIC dynamically
-    EnableVideoOutput(cm.hdmitx_pclk_level ? PCLK_HIGH : PCLK_MEDIUM, COLOR_RGB444, (mode == TX_HDMI_YCBCR444) ? COLOR_YUV444 : COLOR_RGB444, (mode != TX_DVI));
+    // VHS 1.3: the FPGA outputs YCbCr (BT.601, limited range with footroom
+    // and headroom); TX mode YCbCr444 sends it as it is, RGB / DVI are
+    // converted by the transmitter: limited RGB (16-235, above white and
+    // below black kept) or full RGB (0-255)
+    EnableVideoOutput(cm.hdmitx_pclk_level ? PCLK_HIGH : PCLK_MEDIUM,
+                      COLOR_YUV444 | F_MODE_ITU601 | (((mode == TX_HDMI_RGB) && (tc.ds_out_range != 0)) ? F_MODE_16_235 : F_MODE_0_255),
+                      (mode == TX_HDMI_YCBCR444) ? COLOR_YUV444 : COLOR_RGB444, (mode != TX_DVI));
 
     if (mode != TX_DVI) {
         hdmitx_rgb_limited = (tc.ds_out_range != 0);
@@ -616,9 +622,10 @@ status_t get_status(tvp_sync_input_t syncinput)
         if (ds_safe_screen && cv_out_changed)
             show_safe_screen(ds_safe_reason);
         if (ds_range_changed) {
+            // VHS 1.3: the RGB range is the transmitter's colour space
+            // converter: set it up again (with the AVI InfoFrame)
             hdmitx_rgb_limited = (tc.ds_out_range != 0);
-            if (tc.tx_mode != TX_DVI)
-                HDMITX_SetAVIInfoFrame(vmode_out.vic, (tc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, tc.hdmi_ar, 0, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
+            TX_enable(tc.tx_mode);
         }
     }
 

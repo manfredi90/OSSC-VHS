@@ -189,6 +189,15 @@ def run(args):
     R = np.array([int(r[0], 16) for r in rows])
     Gq = np.array([int(r[1], 16) for r in rows])
     Bq = np.array([int(r[2], 16) for r in rows])
+    # VHS 1.3: the decoder outputs YCbCr (BT.601 limited, R = Cr, G = Y,
+    # B = Cb): back to RGB 0..255 (what the HDMI transmitter does for RGB
+    # output) so the checks below are unchanged
+    if os.environ.get('CVBS_RGB', '0') != '1':
+        Y, Cb, Cr = Gq.astype(float), Bq.astype(float), R.astype(float)
+        yy = 1.164383 * (Y - 16)
+        R = yy + 1.596027 * (Cr - 128)
+        Gq = yy - 0.391762 * (Cb - 128) - 0.812968 * (Cr - 128)
+        Bq = yy + 2.017232 * (Cb - 128)
     side = np.array([int(r[3], 16) for r in rows])
     st = np.array([int(r[4], 16) for r in rows])
     hs_o = (side >> 1) & 1

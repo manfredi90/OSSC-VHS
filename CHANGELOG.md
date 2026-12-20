@@ -1,6 +1,22 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.2.1 (test)
+------------------------------
+
+### Changed
+- The picture is YCbCr from the decoder to the HDMI transmitter (BT.601,
+  limited range, R = Cr, G = Y, B = Cb), with the footroom and headroom kept:
+  below black (Y 1..15) and above white (Y 236..254) are no longer clipped,
+  nor are colours out of the RGB gamut (1.2: RGB 0..255 in the decoder). TX
+  mode HDMI (YCbCr444) sends it as it is; HDMI (RGB) and DVI are converted
+  by the transmitter's colour space converter: HDMI range Lim. (16-235)
+  keeps below black / above white too, Full (0-255) clips them. HDMI range
+  Lim. (16-255) removed (now Lim. (16-235)). Masks, OSD and the power-on
+  test pattern in YCbCr; the range scaling in the FPGA removed. sim/cvbs:
+  colour bars through YCbCr and back to RGB within 1-2 codes of 1.2; a
+  signal 31% too hot gives Y 238..250 (white 235) instead of clipping.
+
 OSSC VHS firmware 1.2
 ---------------------
 

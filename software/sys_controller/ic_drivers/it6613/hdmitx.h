@@ -8,7 +8,7 @@
 #define SUPPORT_EDID
 //#define SUPPORT_HDCP
 #define SUPPORT_INPUTRGB
-//#define SUPPORT_INPUTYUV444
+#define SUPPORT_INPUTYUV444   // VHS 1.3: YCbCr input (FPGA output), CSC to RGB in the transmitter
 //#define SUPPORT_INPUTYUV422
 //#define SUPPORT_SYNCEMBEDDED
 //#define SUPPORT_DEGEN

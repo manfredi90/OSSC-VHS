@@ -195,9 +195,13 @@ wire [3:0] MISC_SHMASK_IV_X = misc_config[19:16];
 wire [3:0] MISC_SHMASK_IV_Y = misc_config[23:20];
 wire MISC_PANASONIC_HACK = 1'b0;
 
-wire [7:0] MASK_R = MISC_MASK_COLOR[2] ? {2{MISC_MASK_BR}} : 8'h00;
-wire [7:0] MASK_G = MISC_MASK_COLOR[1] ? {2{MISC_MASK_BR}} : 8'h00;
-wire [7:0] MASK_B = MISC_MASK_COLOR[0] ? {2{MISC_MASK_BR}} : 8'h00;
+// VHS 1.3: the picture is YCbCr (R = Cr, G = Y, B = Cb, BT.601 limited):
+// masks black = Y 16, Cb/Cr 128; the (gray) test pattern 0..255 converted
+// to Y 16..235
+wire [7:0] MASK_R = 8'd128;
+wire [7:0] MASK_G = 8'd16;
+wire [7:0] MASK_B = 8'd128;
+wire [7:0] Y_vg = 8'd16 + G_vg - {3'b0, G_vg[7:3]} - {6'b0, G_vg[7:6]};   // 16 + 0.859 v
 
 // Latency tester box bounds
 wire [11:0] LT_BOX_X_START = (lt_mode == `LT_POS_TOPLEFT) ? 0 : ((lt_mode == `LT_POS_CENTER) ? ((H_ACTIVE/2'h2)-(H_ACTIVE/(`LT_WIDTH_DIV*2'h2))) : (H_ACTIVE-(H_ACTIVE/`LT_WIDTH_DIV)));
@@ -852,9 +856,9 @@ always @(posedge PCLK_OUT_i) begin
     B_pp[PP_SLGEN_END] <= (draw_sl_pp[PP_SLGEN_START+4] & sl_method) ? B_sl_mult : B_pp[PP_SLGEN_START+4];
 
     /* ---------- Testpattern / mask / lt_box generation ---------- */
-    R_pp[PP_TP_END] <= lt_active ? {8{lt_box_enable_pp[PP_TP_START]}} : (testpattern_enable ? R_vg : (mask_enable_pp[PP_TP_START] ? MASK_R : R_pp[PP_TP_START]));
-    G_pp[PP_TP_END] <= lt_active ? {8{lt_box_enable_pp[PP_TP_START]}} : (testpattern_enable ? G_vg : (mask_enable_pp[PP_TP_START] ? MASK_G : G_pp[PP_TP_START]));
-    B_pp[PP_TP_END] <= lt_active ? {8{lt_box_enable_pp[PP_TP_START]}} : (testpattern_enable ? B_vg : (mask_enable_pp[PP_TP_START] ? MASK_B : B_pp[PP_TP_START]));
+    R_pp[PP_TP_END] <= lt_active ? 8'd128 : (testpattern_enable ? 8'd128 : (mask_enable_pp[PP_TP_START] ? MASK_R : R_pp[PP_TP_START]));
+    G_pp[PP_TP_END] <= lt_active ? (lt_box_enable_pp[PP_TP_START] ? 8'd235 : 8'd16) : (testpattern_enable ? Y_vg : (mask_enable_pp[PP_TP_START] ? MASK_G : G_pp[PP_TP_START]));
+    B_pp[PP_TP_END] <= lt_active ? 8'd128 : (testpattern_enable ? 8'd128 : (mask_enable_pp[PP_TP_START] ? MASK_B : B_pp[PP_TP_START]));
 end
 
 // Output

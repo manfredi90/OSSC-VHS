@@ -882,44 +882,53 @@ always @(posedge clk) begin
     VE <= VA;
 end
 
-// stage B: luma gain (white 160 -> 255), brightness, YUV -> RGB products
+// stage B: luma gain (white 160 -> 255), brightness; chroma scaling products
+// VHS 1.3: the output is YCbCr (BT.601, limited range with the footroom and
+// headroom kept: Y 16 = black, 235 = white, 1..254 kept; Cb/Cr 128 +- 112 for
+// the 75%..100% colours, 1..254 kept) on R = Cr, G = Y, B = Cb, as the HDMI
+// transmitter takes it: it sends it as it is (TX mode YCbCr444) or converts
+// it to RGB (full or limited). 1.2: RGB 0..255 here, below black / above
+// white and colours out of the RGB gamut clipped.
+//   R - Y = 1.140 V, B - Y = 2.032 U (0..255 units, as yB)
+//   Y'  = 16 + yB * 219/255             (0.8588: 220/256)
+//   Cb  = 128 + (B-Y)/1.772 * 224/255   = 128 + 1.0073 U (258/256)
+//   Cr  = 128 + (R-Y)/1.402 * 224/255   = 128 + 0.7142 V (183/256)
 wire signed [18:0] yB_p = yE * $signed({1'b0, luma_gain});
 reg signed [11:0] yB;
-reg signed [21:0] pRV, pGU, pGV, pBU;
+reg signed [21:0] pCb, pCr;
 always @(posedge clk) begin
     yB <= (yB_p >>> 5) + {{5{bright[5]}}, bright, 1'b0};
-    pRV <= VE * 10'sd292;   // 1.140
-    pGU <= UE * 10'sd101;   // 0.395
-    pGV <= VE * 10'sd149;   // 0.581
-    pBU <= UE * 11'sd520;   // 2.032
+    pCb <= UE * 10'sd258;
+    pCr <= VE * 10'sd183;
 end
 
 // stage C: sums
-reg signed [13:0] rC, gC, bC;
+reg signed [13:0] yC, cbC, crC;
+wire signed [20:0] pY = yB * 10'sd220;
 always @(posedge clk) begin
-    rC <= yB + (pRV >>> 8);
-    gC <= yB - ((pGU + pGV) >>> 8);
-    bC <= yB + (pBU >>> 8);
+    yC <= 14'sd16 + ((pY + 21'sd128) >>> 8);
+    cbC <= 14'sd128 + ((pCb + 22'sd128) >>> 8);
+    crC <= 14'sd128 + ((pCr + 22'sd128) >>> 8);
 end
 
-function [7:0] clip8;
+function [7:0] clip8;       // 1..254 (0 and 255 reserved)
     input signed [13:0] v;
     begin
-        if (v < 0)
-            clip8 = 8'h00;
-        else if (v > 255)
-            clip8 = 8'hff;
+        if (v < 1)
+            clip8 = 8'h01;
+        else if (v > 254)
+            clip8 = 8'hfe;
         else
             clip8 = v[7:0];
     end
 endfunction
 
-// stage D: outputs (LAT clocks after the inputs)
+// stage D: outputs (LAT clocks after the inputs): R = Cr, G = Y, B = Cb
 always @(posedge clk) begin
     if (en) begin
-        R_o <= clip8(rC);
-        G_o <= clip8(gC);
-        B_o <= clip8(bC);
+        R_o <= clip8(crC);
+        G_o <= clip8(yC);
+        B_o <= clip8(cbC);
     end else begin
         {R_o, G_o, B_o} <= rgb_d[LAT-2];
     end
