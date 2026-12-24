@@ -205,7 +205,7 @@ typedef struct {
     /* added in settings v6 (0.37): keep at the end (v3-v5 settings are migrated) */
     alt_u8 cv_setup;        // NTSC 7.5 IRE setup removed: 0 = auto (NTSC, NTSC 4.43, PAL-M), 1 = off, 2 = on
     /* VHS firmware */
-    alt_u8 cv_lockstep;     // soft frame lock: at most 1 << n clocks per back porch line (0-3)
+    alt_u8 cv_lockstep;     // not used since 1.2.2 (was Frame lock step), kept for the layout of the saved settings
     alt_u8 cv_paldl_off;    // PAL delay line (chroma of two lines averaged, PAL standards): 0 = on, 1 = off
     alt_u8 cv_mask_l;       // picture border masked: left / right (pixels of the 720 wide picture, 0-CV_MASK_H_MAX),
     alt_u8 cv_mask_r;

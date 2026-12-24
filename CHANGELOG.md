@@ -1,6 +1,29 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.2.2 (test)
+------------------------------
+
+On top of 1.2.1 (YCbCr to the transmitter).
+
+### Changed
+- Frame lock to the tape: every output line and every output frame has
+  exactly the CEA length (1.0-1.2: the lines above the picture up to 8 clocks
+  shorter or longer, frames of different lengths; broadcast equipment rejects
+  that). The output clock itself follows the tape, by phase steps of the FPGA
+  PLL output (1/200 of a clock each, rtl/pll_trim.v; the method of OSSC-CVBS
+  1.2.1): within +-530ppm of 27MHz, a few tens of ppm with a steady VCR. A
+  jump of the tape is made up faster than before (up to ~570 clocks per frame
+  instead of 224 / 160). A resync (one frame cut) is still needed at the
+  start and at jumps of more than half a line (splices, pause).
+- Frame lock step and FPGA PLL BW removed from the menus (no longer used,
+  whatever was saved).
+
+### Simulated before the build
+- sim/scan/runvhs.py: tape model (line jitter, drift, head switch, frame
+  jitter, speed errors, jumps, splice), 480i / 576i / 480p / 576p, against
+  the lock of 1.2.
+
 OSSC VHS firmware 1.2.1 (test)
 ------------------------------
 

@@ -3,20 +3,21 @@
 // input line 1, interlaced field B 263 lines later) tagged with field / line
 // numbers; the tags read by the output picture lines are logged to lb_out.txt
 // (first / middle / last pixel, age of the data in input clocks).
-// Input clock period 24, output 24/OM (OM = 1, 1.5, 2: Line3x / Line4x PLL).
-`timescale 1ns/1ps
+// Input clock 27MHz; output clock 27MHz from the FPGA PLL (VCO 675MHz), moved
+// by the phase steps (1/8 of a VCO period) of rtl/pll_trim.v, closed loop.
+`timescale 1ns/1fs
 module tb;
-integer OMX2;     // output clock x2 / input clock
 reg clki = 0, clko = 0;
-integer HI, HO;
-initial begin
-    if (!$value$plusargs("OMX2=%d", OMX2)) OMX2 = 2;
-    HI = 12; HO = 24 / OMX2;
-end
+real HI, STEP, adj, d;
+wire pstep, pud;
+wire signed [10:0] sl_err;
+initial begin HI = 1000.0 / 54.0; STEP = HI * 2 / 200.0; adj = 0; end
 always #(HI) clki = ~clki;
-always #(HO) clko = ~clko;
+always begin d = adj; adj = 0; #(HI + d) clko = 1; #(HI) clko = 0; end
+always @(posedge pstep) adj = adj + (pud ? STEP : -STEP);
+pll_trim trim (.clk(clki), .err(sl_err), .phasestep(pstep), .phaseupdown(pud));
 
-integer SPF, SPC, LS, VJ, VA, VP, VHS, VHSL, JIT, LP_X256, NFRAMES, HTOT, HACT, HSL, HBP, VTOT, VACT, VSL, VBP, ILACE, YRPT, IHSL, IHBP, IHACT, IHSKIP, IVSL, IVBP, IVACT, IPROG;
+integer WOW, WOWP, SPF, SPC, VJ, VA, VP, VHS, VHSL, JIT, LP_X256, NFRAMES, HTOT, HACT, HSL, HBP, VTOT, VACT, VSL, VBP, ILACE, YRPT, IHSL, IHBP, IHACT, IHSKIP, IVSL, IVBP, IVACT, IPROG;
 wire [31:0] hv_out_config  = {HSL[7:0], HACT[11:0], HTOT[11:0]};
 wire [31:0] hv_out_config2 = {ILACE[0], VACT[10:0], VTOT[10:0], HBP[8:0]};
 integer VSTART;
@@ -40,9 +41,9 @@ scanconverter dut (
     .sl_config(32'h0), .sl_config2(32'h0), .sl_config3(32'h0), .testpattern_enable(1'b0), .lb_enable(1'b1),
     .ds_vdec(3'h0), .lb_layout(2'h0), .ds_hfilt(2'h0), .ds_field_cfg(10'h0), .ds_ilace(1'b0), .ds_fswap(1'b0), .ds_i2p(1'b0),
     .ds_vflt(1'b0), .ds_vflt_bofs(2'h0), .ds_vflt_a(5'h0), .ds_w31(1'b0), .lb_stride(10'h0), .lb_slots(6'h0), .lb_rgb(1'b0),
-    .ds_hofs(13'h0), .resync_always(1'b1), .lock_step(LS[1:0]), .ext_sync_mode(1'b0), .ext_frame_change_i(1'b0),
+    .ds_hofs(13'h0), .resync_always(1'b1), .ext_sync_mode(1'b0), .ext_frame_change_i(1'b0),
     .ext_R_i(8'h0), .ext_G_i(8'h0), .ext_B_i(8'h0),
-    .HSYNC_o(HS), .VSYNC_o(VS), .CSYNC_o(CS), .DE_o(DE), .shmask_data(12'h0), .ds_resync_cnt(rcnt),
+    .HSYNC_o(HS), .VSYNC_o(VS), .CSYNC_o(CS), .DE_o(DE), .sl_err(sl_err), .shmask_data(12'h0), .ds_resync_cnt(rcnt),
     .lt_active(1'b0), .lt_mode(2'h0), .emif_br_clk(1'b0), .emif_br_reset(1'b0),
     .emif_rd_rdata(256'h0), .emif_rd_waitrequest(1'b0), .emif_rd_readdatavalid(1'b0), .emif_wr_waitrequest(1'b0)
 );
@@ -57,10 +58,12 @@ initial begin
     if (!$value$plusargs("JIT=%d", JIT)) JIT = 0;
     // VHS model (clocks): random line start jitter +-VJ, slow drift VA x
     // sin(2 pi line / VP), head switch: the last VHSL lines of each field
-    // VHS clocks later; lock step (1 << LS clocks per back porch line)
-    if (!$value$plusargs("LS=%d", LS)) LS = 2;
+    // VHS clocks later
     // tape splice: from input frame SPF on, the timing jumps by SPC clocks
     // (that frame is SPC clocks longer / shorter)
+    // tape speed: frame length +-WOW clocks, sine of period WOWP frames
+    if (!$value$plusargs("WOW=%d", WOW)) WOW = 0;
+    if (!$value$plusargs("WOWP=%d", WOWP)) WOWP = 25;
     if (!$value$plusargs("SPF=%d", SPF)) SPF = -1;
     if (!$value$plusargs("SPC=%d", SPC)) SPC = 0;
     if (!$value$plusargs("VJ=%d", VJ)) VJ = 0;
@@ -121,9 +124,10 @@ always @(posedge clki) begin
             fc <= 1'b1;
             lstart <= vhs_start(acc, 1, gl + 1); lnom <= acc; v <= 1;
             lnext <= vhs_start(acc + LP_X256, 2, gl + 2); gl <= gl + 1; fld <= fld + (IPROG ? 1 : 2);
-            acc <= acc + lines_f * LP_X256 + ((JIT > 0) ? (($urandom % (2*JIT+1)) - JIT) << 8 : 0) + ((frame == SPF) ? 64'($signed(64'(SPC)) * 256) : 64'd0);
+            acc <= acc + lines_f * LP_X256 + $signed(64'($rtoi(WOW * 256.0 * $sin(6.283185307 * frame / WOWP)))) + ((JIT > 0) ? (($urandom % (2*JIT+1)) - JIT) << 8 : 0) + ((frame == SPF) ? 64'($signed(64'(SPC)) * 256) : 64'd0);
             frame <= frame + 1;
             $fwrite(g, "F %0d\n", ti);
+            $fwrite(g, "E %0d\n", sl_err);
             if (frame == NFRAMES) begin $fclose(f); $fclose(g); $finish; end
         end
     end else begin

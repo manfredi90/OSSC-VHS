@@ -240,6 +240,8 @@ always @(posedge TVP_PCLK_i) begin
 end
 
 wire [7:0] lock_err;
+wire signed [10:0] sl_err;          // output lag at the last input frame start (see pll_trim.v)
+wire pll_phasestep, pll_phaseupdown;
 wire [7:0] blk_pp;
 wire [2:0] dg_sel = {sl_config[14], sl_config2[31:30]};
 // VHS diagnostics read by the CPU through the decoder status (cv_status[23:16],
@@ -514,6 +516,10 @@ pll_2x pll_pclk (
     .areset(pll_areset),
     .clkswitch(pll_clkswitch),
     .configupdate(pll_configupdate),
+    .phasecounterselect(3'b000),    // all output counters (only c0 is used)
+    .phasestep(pll_phasestep),
+    .phaseupdown(pll_phaseupdown),
+    .phasedone(),
     .inclk0(clk27), // set videogen clock to primary (power-on default) since both reference clocks must be running during switchover
     .inclk1(TVP_PCLK_i), // is the secondary input clock fully compensated?
     .scanclk(pll_scanclk),
@@ -524,6 +530,14 @@ pll_2x pll_pclk (
     .locked(pll_locked),
     .scandataout(),
     .scandone(pll_scandone)
+);
+
+// Output clock following the tape
+pll_trim pll_trim0 (
+    .clk(clk27),                    // = pll_scanclk
+    .err(sl_err),
+    .phasestep(pll_phasestep),
+    .phaseupdown(pll_phaseupdown)
 );
 
 cycloneive_clkctrl clkctrl1 ( 
@@ -658,7 +672,6 @@ scanconverter #(
     .lb_rgb(ds_lb_rgb),
     .ds_hofs(ds_hofs),
     .resync_always(fw_en & sl_config2[15]),    // cfg[7]: test option
-    .lock_step(sl_config2[7:6]),
     .ext_sync_mode(1'b0),
     .ext_frame_change_i(1'b0),
     .ext_R_i(8'h00),
@@ -680,6 +693,7 @@ scanconverter #(
     .resync_strobe(resync_strobe_i),
     .ds_resync_cnt(ds_resync_cnt),
     .ds_fperiod_lo(ds_fperiod_lo),
+    .sl_err(sl_err),
     .lock_err(lock_err),
     .lt_active(lt_active),
     .lt_mode(lt_mode_synced),

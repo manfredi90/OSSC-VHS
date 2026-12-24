@@ -36,15 +36,19 @@ data age. `runall.sh` runs 15kHz (480i, 240p, 576i, 288p) and Line2x / 3x /
 VHS firmware
 ------------
 
-`runvhs.sh`: exact CEA output line lengths, input with the VHS model of
-`tb_lb.v` (plusargs VA / VP: slow drift amplitude in clocks and period in
-lines, VHS / VHSL: head switch jump in clocks over the last lines of each
-field, VJ: random line start jitter, JIT: frame start jitter, LS: lock step),
-480i / 576i in Archive (Line1x) and View (Line2x), 0, +-100 and 300ppm.
+1.2.2: the output clock of `tb_lb.v` is the FPGA PLL moved by the phase steps
+of `rtl/pll_trim.v`, closed loop. `runvhs.py`: exact CEA output, input with
+the VHS model of `tb_lb.v` (plusargs VA / VP: slow drift amplitude in clocks
+and period in lines, VHS / VHSL: head switch jump in clocks over the last
+lines of each field, VJ: random line start jitter, JIT: frame start jitter,
+WOW / WOWP: frame length error in clocks, sine, period in frames, SPF / SPC:
+from input frame SPF the timing jumps by SPC clocks), 480i / 576i in Archive
+(Line1x) and View (Line2x). Prints resyncs, torn picture lines, lines and
+fields of a wrong length, lock error and clock offset.
 
     python3 mkcopy.py
-    verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style --top-module tb -I../../rtl tb_lb.v sc_sim.v stubs.v -o tblb
-    NF=24 ./runvhs.sh
+    verilator --binary --timing -O3 -CFLAGS "-O3" -Wno-fatal -Wno-lint -Wno-style --top-module tb \
+        -I../../rtl tb_lb.v sc_sim.v stubs.v ../../rtl/pll_trim.v -o tblb
+    python3 runvhs.py
 
-Tape splice: `+SPF=n +SPC=c` (from input frame n the timing jumps by c clocks,
-e.g. -270000 = a PAL field dropped).
+(`runvhs.sh`, `runall.sh`, `tb_sc.v`: for the lock of 1.0-1.2, removed.)

@@ -321,19 +321,15 @@ int pll_reconfigure(uint8_t mult, uint32_t pclk_i_hz, uint8_t bwsel)
 
     // VHS firmware: the output is always 27MHz on the FPGA PLL from the 27MHz
     // reference (FPGA), with the same configuration for the source and the
-    // test pattern / safe screens (FPGA PLL BW from the settings): no clock
-    // change, no HDMI TX reset when a tape stops / starts (stock: PLL bypass
-    // with the TVP7002 clock for a source at 1x)
-    mult = 1;
-    bwsel = cm.cc.fpga_pll_bw;
+    // test pattern / safe screens: no clock change, no HDMI TX reset when a
+    // tape stops / starts (stock: PLL bypass with the TVP7002 clock for a
+    // source at 1x). 1.2.2: 27MHz x 25 / 25, VCO 675MHz: the phase steps that
+    // follow the tape (rtl/pll_trim.v) are 1/200 of a clock (was: FPGA PLL BW
+    // setting, VCO 432 / 648MHz)
+    ds_pll_make(1, 25, 25, &ds_pll_cfg);
     if (1) {
-        if (ds_pll_active && (((cm.avinput != AV_TESTPAT) && !ds_safe_screen) || ds_pll_tp))
-            id = DS_PLL_CUSTOM_ID;
-        else if ((mult == 2) && (pclk_i_hz > 50000000UL))
-            id = ((bwsel+1)*7) - 1;
-        else
-            id = (bwsel*7) + (mult-1);
-        cfg = (id == DS_PLL_CUSTOM_ID) ? &ds_pll_cfg : &pll_configs[id];
+        id = DS_PLL_CUSTOM_ID;
+        cfg = &ds_pll_cfg;
 
         config_changed = !!(sys_ctrl & PLL_BYPASS);
 
@@ -868,8 +864,7 @@ void update_sc_config()
             sc->sl_config2 = tmp;
         }
         sl_config.data = hc;
-        // [7:6]: soft frame lock step (scanconverter, 1 << n clocks per line)
-        sl_config2.data = (sl_config2.data & 0x3f) | ((uint32_t)(avconfig->cv_lockstep & 3) << 6) | (flags << 8);
+        sl_config2.data = (sl_config2.data & 0x3f) | (flags << 8);
         vhs_sl_config2 = sl_config2.data;
         vhs_sl_config = hc;
         sl_config3.data = inc;

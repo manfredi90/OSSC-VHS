@@ -67,7 +67,6 @@ module scanconverter (
     input lb_rgb,               // line buffer layout 3: RGB, one pixel per word
     input [12:0] ds_hofs,       // output position at the input frame start (clocks, 0 = line start)
     input resync_always,        // resync the output at every input frame (input clock not locked to the source)
-    input [1:0] lock_step,      // VHS: soft frame lock, at most 1 << lock_step clocks per back porch line
     input ext_sync_mode,
     input ext_frame_change_i,
     input [7:0] ext_R_i,
@@ -90,6 +89,7 @@ module scanconverter (
     // Downscaler diagnostics (read by the CPU)
     output reg [7:0] ds_resync_cnt,
     output reg [9:0] ds_fperiod_lo,
+    output reg signed [10:0] sl_err,    // VHS: lag of the output at the last input frame start (see pll_trim.v)
     output reg [7:0] lock_err,  // VHS: |offset| at the last input frame start / 4 (255: resync)
     input lt_active,
     input [1:0] lt_mode,
@@ -454,24 +454,19 @@ videogen vg0 (
 );
 
 
-// Soft frame lock (resync_always: 27MHz crystal clock, output clock not
-// locked to the source). VHS firmware: the output keeps the exact CEA line
-// length (1716 / 1728, Line2x 858 / 864) and its clock (27MHz); the input
-// frame period (tape, source crystal) is a little longer or shorter. At every
-// input frame start the output position is compared with its frame start
-// (v_cnt = V_STARTLINE, h_cnt = 0, the alignment of a resync): within half an
-// output line before or after it, no resync; the difference is made up in
-// the back porch lines of the next frame, from the second one after the
-// vsync to 3 lines before the picture, by up to 1 << lock_step clocks per
-// line (1.1: the smallest step that is enough, see SL_Z0 below): lines shortened when the output is behind, lengthened when it is
-// ahead (lag split in half between the two fields of interlaced modes: same
-// field lengths). The line buffer (Line1x: 2 lines, the output reads the
-// previous one; Line2x: 4 lines) leaves about a line of room both ways. A
-// resync (cut) only to lock (start, source change, a jump of half a line or
-// more). Picture lines, line count and vsync position never change.
-// (CVBS 0.44-1.0: one way only, output lines rounded up and, from 0.46, the
-// output clock on the FPGA PLL following the source.)
-wire [6:0] SL_MAX = 7'd1 << lock_step;
+// Frame lock to the tape (resync_always: 27MHz crystal sampling clock). The
+// output keeps the exact CEA timing (line length 1716 / 1728, Line2x 858 /
+// 864, line count, vsync position); the input frame period (tape, VCR) is a
+// little longer or shorter. At every input frame start the output position is
+// compared with its frame start (v_cnt = V_STARTLINE, h_cnt = 0, the
+// alignment of a resync): within half an input line before or after it, no
+// resync, and the output clock is made faster or slower for the next frame
+// (pll_trim.v: phase steps of the FPGA PLL). The line buffer (Line1x: 2
+// lines, the output reads the previous one; Line2x: 4 lines) leaves about a
+// line of room both ways. A resync (cut) only to lock (start, source change,
+// a jump of half a line or more).
+// (1.0-1.2: clock fixed, the difference made up by back porch lines up to 8
+// clocks shorter or longer: not accepted by broadcast equipment.)
 wire [12:0] H_HALF = {1'b0, H_TOTAL[12:1]};
 wire sl_fprev = ~V_INTERLACED | (dst_fid == FID_PREV);
 wire sl_fstart = ~V_INTERLACED | (dst_fid == FID_START);
@@ -495,25 +490,7 @@ wire sl_lock = (sl_ahead | sl_behind) & sl_src_ok;
 // clocks to make up: > 0 output behind (shorten), < 0 output ahead (lengthen)
 wire signed [13:0] sl_lag_now = sl_behind ? $signed({1'b0, H_TOTAL - h_cnt}) : -$signed({1'b0, h_cnt});
 wire [13:0] sl_lag_abs = sl_lag_now[13] ? -sl_lag_now : sl_lag_now;
-reg signed [13:0] sl_lag;   // clocks still to make up
-reg signed [13:0] sl_lag2;  // interlaced: the half for the second field
-reg sl_cap;                 // input frame start in soft lock
-reg signed [7:0] sl_cut;    // shortening (> 0) / lengthening (< 0) of the current line
-// VHS 1.1: picture lines never change (a TV showed single picture lines
-// shifted by a few pixels when their length changed, test build): the back porch
-// lines, from the second one after the vsync to 3 lines before the picture
-// (480i 10 lines per field, 576i 14, 480p 25, 576p 36). Step per line: the
-// smallest of 1, 2, 4, 8 clocks that makes up the lag of a field in 8 lines,
-// at most 1 << lock_step (1.0: always 1 << lock_step).
-wire [10:0] SL_Z0 = V_SYNCLEN + 2'd2;                  // second line after the vsync
-wire [10:0] SL_Z1 = V_SYNCLEN + V_BACKPORCH - 2'd3;    // 3 lines before the picture
-reg sl_zone;            // registered (v_cnt changes at h_cnt 0, read at h_cnt 2)
-reg [3:0] sl_step;      // clocks per line for the current lag
-wire [13:0] sl_lf = sl_lag_abs >> V_INTERLACED;        // lag of a field
-wire [3:0] sl_need = (sl_lf[13:3] == 11'h0) ? 4'd1 : ((sl_lf[13:4] == 10'h0) ? 4'd2 :
-                     ((sl_lf[13:5] == 9'h0) ? 4'd4 : 4'd8));
-wire signed [7:0] SL_MAXS = $signed({4'b0, sl_step});
-wire [12:0] sl_hend = H_TOTAL - 1'b1 - {{5{sl_cut[7]}}, sl_cut};
+reg sl_fresh;               // sl_err taken from an input frame start less than an output frame ago
 
 // Frame change strobe synchronization
 always @(posedge PCLK_OUT_i) begin
@@ -543,10 +520,6 @@ always @(posedge PCLK_OUT_i) begin
             fl_fid <= dst_fid;
         end
     end
-    // soft lock: the lag of the output at the input frame start, to be made
-    // up in the back porch lines of the next frame
-    sl_cap <= ~frame_change_prev & frame_change & resync_always & sl_lock;
-
     // diagnostics: number of output resyncs, input frame period (low bits),
     // lock offset
     if (frame_change_resync)
@@ -561,6 +534,22 @@ always @(posedge PCLK_OUT_i) begin
     end
 end
 
+// Error of the frame lock, used for one frame: 0 after a resync or a frame
+// start out of the window, and when no input frame came for more than about
+// 1.5 frames (tape stopped: nominal clock). sl_mid: middle of the output
+// frame (interlaced: end of the odd field; bob: every other output frame)
+wire sl_mid = (h_cnt == 13'd0) & (v_cnt == 11'd1) & (V_INTERLACED ? (dst_fid == FID_EVEN) : (src_fid == FID_EVEN));
+always @(posedge PCLK_OUT_i) begin
+    if (~frame_change_prev & frame_change) begin
+        sl_err <= (sl_lock & resync_always) ? sl_lag_now[10:0] : 11'sd0;
+        sl_fresh <= 1'b1;
+    end else if (sl_mid) begin
+        sl_fresh <= 1'b0;
+        if (~sl_fresh)
+            sl_err <= 11'sd0;
+    end
+end
+
 // H/V counters
 always @(posedge PCLK_OUT_i) begin
     if (ext_sync_mode & ext_frame_change_i) begin
@@ -570,39 +559,18 @@ always @(posedge PCLK_OUT_i) begin
     end else if (~ext_sync_mode & frame_change_resync) begin
         h_cnt <= ds_hofs;
         v_cnt <= V_STARTLINE;
-        sl_cut <= 8'sh0;
-        sl_lag <= 14'sh0;
-        sl_lag2 <= 14'sh0;
-        sl_step <= 4'd1;
         bfi_frame <= 0;
         src_fid <= (~interlaced_in_i | (V_STARTLINE < (V_TOTAL/2))) ? FID_ODD : FID_EVEN;
         dst_fid <= (~V_INTERLACED | (V_STARTLINE < (V_TOTAL/2))) ? FID_ODD : FID_EVEN;
         resync_strobe <= 1'b1;
     end else begin
-        sl_zone <= resync_always & (v_cnt >= SL_Z0) & (v_cnt < SL_Z1);
-        if (h_cnt == 13'd2) begin
-            sl_cut <= ~sl_zone ? 8'sh0 : ((sl_lag > SL_MAXS) ? SL_MAXS : ((sl_lag < -SL_MAXS) ? -SL_MAXS : sl_lag[7:0]));
-        end else if (h_cnt == 13'd3) begin
-            sl_lag <= sl_lag - sl_cut;
-        end
-        // interlaced: half of the lag in each field (same field lengths)
-        if (sl_cap) begin       // (lag one clock old)
-            sl_step <= (sl_need > SL_MAX[3:0]) ? SL_MAX[3:0] : sl_need;
-            sl_lag <= V_INTERLACED ? (sl_lag_now >>> 1) : sl_lag_now;
-            sl_lag2 <= V_INTERLACED ? (sl_lag_now - (sl_lag_now >>> 1)) : 14'sh0;
-        end
-        if (h_cnt == sl_hend) begin
-            sl_cut <= 8'sh0;
+        if (h_cnt == H_TOTAL - 1'b1) begin
             if ((~V_INTERLACED & (v_cnt == V_TOTAL-1)) |
                 (V_INTERLACED & (dst_fid == FID_ODD) & (v_cnt == V_TOTAL)) |
                 (V_INTERLACED & (dst_fid == FID_EVEN) & (v_cnt == V_TOTAL-1)))
             begin
                 v_cnt <= 0;
                 v_avidstart <= (V_SYNCLEN+V_BACKPORCH-1'b1 == 0);
-                if (dst_fid == FID_ODD) begin
-                    sl_lag <= sl_lag + sl_lag2;
-                    sl_lag2 <= 14'sh0;
-                end
                 src_fid <= interlaced_in_i ? (src_fid ^ 1'b1) : FID_ODD;
                 dst_fid <= V_INTERLACED ? (dst_fid ^ 1'b1) : FID_ODD;
                 resync_strobe <= 1'b0;

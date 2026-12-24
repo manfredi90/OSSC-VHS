@@ -97,12 +97,8 @@ int ds_settings_load() {
     // VHS output: Archive (480i / 576i), View (480p / 576p)
     if (tc.cv_line2x > 1)
         tc.cv_line2x = 1;
-    if (tc.cv_lockstep > 3)
-        tc.cv_lockstep = 3;
-    // v1.1: Frame lock step is the largest step (the firmware uses the
-    // smallest one that keeps up): settings saved before get 8 clocks
-    if (blob.version == 4)
-        tc.cv_lockstep = 3;
+    // v1.2.2: Frame lock step gone (the output clock follows the tape)
+    tc.cv_lockstep = 0;
     if (tc.cv_paldl_off > 1)
         tc.cv_paldl_off = 0;
     if (tc.cv_mask_l > CV_MASK_H_MAX)

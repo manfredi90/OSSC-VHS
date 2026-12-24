@@ -97,7 +97,6 @@ static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", 
 static const char* const lumacode_mode_desc[] = { "Off", "VIC20", "C64", "Spectrum", "Coleco/MSX", "Intellivision", "G7000", "MC6847", "Master System", "NES", "Atari GTIA", "Atari VCS", "Atari 7800" };
 static const char* const lumacode_pal_desc[] = { "PAL", "NTSC", c_lc_palette_set.name };
 static const char* const adc_pll_bw_desc[] = { "High", "Medium", "Low", "Ultra low" };
-static const char* const fpga_pll_bw_desc[] = { "High", "Low" };
 static const char* const palset_type_arr[] = { "Custom .txt", "NES .pal" };
 static const char* const ds_range_desc[] = { "Full (0-255)", "Lim. (16-235)" };   // VHS 1.3: RGB output only (YCbCr is always limited)
 static const char* const ds_720p_ar_desc[] = { "Full 16:9", "Center 4:3", "Wide" };
@@ -109,7 +108,6 @@ static const char* const ds_flicker_desc[] = { "Off", "1", "2", "3", "4" };
 static const char* const cv_std_desc[] = { "Auto", "PAL", "NTSC", "PAL-60", "NTSC 4.43", "PAL-M", "PAL-N" };
 static const char* const cv_notch_desc[] = { "On", "Off" };   // cv_notch_off, cv_paldl_off
 static const char* const cv_out_desc[] = { "Archive (interl)", "View (progress)" };
-static const char* const cv_lockstep_desc[] = { "1 clock", "2 clocks", "4 clocks", "8 clocks" };
 static const char* const cv_reffilt_desc[] = { "Auto", "Off", "On" };
 static const char* const cv_setup_desc[] = { "Auto", "Off", "On" };
 
@@ -209,7 +207,6 @@ MENU(menu_sync, P99_PROTECT({ \
     { "H-PLL Pre-Coast",                        OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.pre_coast,   OPT_NOWRAP, 0, PLL_COAST_MAX, lines_disp } } },
     { "H-PLL Post-Coast",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.post_coast,  OPT_NOWRAP, 0, PLL_COAST_MAX, lines_disp } } },
     { "ADC PLL BW",                             OPT_AVCONFIG_SELECTION, { .sel = { &tc.adc_pll_bw,  OPT_WRAP,   SETTING_ITEM(adc_pll_bw_desc) } } },
-    { "FPGA PLL BW",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.fpga_pll_bw, OPT_WRAP,   SETTING_ITEM(fpga_pll_bw_desc) } } },
 }))
 
 MENU(menu_lm, P99_PROTECT({ \
@@ -298,7 +295,6 @@ MENU(menu_cvbs_adv, P99_PROTECT({ \
     { "ADC offset",                             OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.cv_adcofs,     OPT_NOWRAP, SIGNED_NUMVAL_ZERO-CV_ADCOFS_RANGE, SIGNED_NUMVAL_ZERO+CV_ADCOFS_RANGE, signed_disp } } },
     { "Burst position",                         OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.cv_bgate,      OPT_NOWRAP, CV_BGATE_MIN, CV_BGATE_MAX, value_disp } } },
     { "Clamp position",                         OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.cv_clamp,      OPT_NOWRAP, CV_CLAMP_MIN, CV_CLAMP_MAX, value_disp } } },
-    { "Frame lock step",                        OPT_AVCONFIG_SELECTION, { .sel = { &tc.cv_lockstep,  OPT_WRAP,   SETTING_ITEM(cv_lockstep_desc) } } },
     { "Line re-timing",                         OPT_AVCONFIG_SELECTION, { .sel = { &tc.cv_retime_off, OPT_WRAP,  SETTING_ITEM(on_off_desc) } } },
     { "Ref. filter",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.cv_reffilt,   OPT_WRAP,   SETTING_ITEM(cv_reffilt_desc) } } },
     { LNG("<Adv. timing   >","<ｶｸｼｭﾀｲﾐﾝｸﾞ>"),    OPT_SUBMENU,            { .sub = { &menu_advtiming,     &vm_arg_info, vm_select } } },
