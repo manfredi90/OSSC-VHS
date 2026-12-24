@@ -2,7 +2,7 @@ name: Build secondary firmware
 
 on:
   push:
-    branches: [main, dev, test-1.2.2]
+    branches: [main, dev, test-1.2.3]
   workflow_dispatch:
 
 env:

@@ -500,8 +500,8 @@ reg rot_p, rot_z;                   // sign of Im(r * conj(rp)): r rotates +, no
 reg signed [18:0] Sr, Si;           // reference used: r low-passed over lines
 wire signed [19:0] sdr = Rr - Sr;
 wire signed [19:0] sdi = Ri - Si;
-wire signed [19:0] sdr_s = sdr >>> 3;
-wire signed [19:0] sdi_s = sdi >>> 3;
+wire signed [19:0] sdr_s = (s_age == 2'd3) ? (sdr >>> 3) : (sdr >>> 1);
+wire signed [19:0] sdi_s = (s_age == 2'd3) ? (sdi >>> 3) : (sdi >>> 1);
 // sign-only (bang-bang) loop, step 128 (0.02 degrees per line), 1024 after
 // 8 lines rotating the same way (acquisition: 100ppm off in ~100 lines)
 reg [6:0] rot_h;
@@ -513,6 +513,14 @@ reg signed [18:0] Gr, Gi;           // last good reference (burst check)
 reg signed [47:0] gdot;
 reg gv;
 reg [2:0] bad_run;
+// 1.2.3: start of a field (up to the first picture lines). The burst phase of
+// a tape jumps between fields (other head, colour-under): there the new
+// phase is taken at the second line in a row, not at the seventh. NTSC: only
+// up to line 23, the colorstripe bands (NTSC only) start after it
+wire f_start = (st_line[8:5] == 4'h0) & (pal | ~st_line[4] | (st_line[3:2] == 2'b00));
+wire bad_take = f_start ? (bad_run != 3'd0) : (bad_run == 3'd6);
+// lines since the reference was taken anew: 0 = no filter, 1-2 = 1/2, then 1/8
+reg [1:0] s_age;
 reg s_cur, s_meas, s_meas_prev, s_meas_pv;
 reg [9:0] alt_cnt, bad_cnt;
 reg alt_ok;
@@ -626,7 +634,8 @@ always @(posedge clk) begin
             // the burst turned up to 180 degrees, broadcast / DVD outputs;
             // a burst hit by a tape dropout) is not used: the line takes the
             // last good reference. After 6 such lines in a row the new phase
-            // is taken (it really changed, e.g. another source).
+            // is taken (it really changed, e.g. another source); at the
+            // start of a field after one (1.2.3, see bad_take).
             40: begin ma <= Rr; mb <= Gr; end
             41: begin ma <= Ri; mb <= Gi; end
             42: begin t1 <= mres; ma <= Ri; mb <= Gr; end           // Rr*Gr
@@ -634,10 +643,21 @@ always @(posedge clk) begin
             44: t1 <= mres;                                         // Ri*Gr
             45: begin
                 // cross = Ri*Gr - Rr*Gi; bad: dot <= 0 or |cross| > dot
-                if (gv && (bad_run != 3'd6) && ((gdot <= 0) || ((t1 - mres) > gdot) || ((mres - t1) > gdot))) begin
-                    Rr <= Gr;
-                    Ri <= Gi;
-                    bad_run <= bad_run + 1'b1;
+                if (gv && ((gdot <= 0) || ((t1 - mres) > gdot) || ((mres - t1) > gdot))) begin
+                    if (bad_take) begin
+                        // 1.2.3: the filter restarts from the new phase
+                        // (through it the reference went from the old phase
+                        // to the new one in ~10 lines, near 0 half way: no
+                        // colour, then too much, on the first picture lines)
+                        s_age <= 2'd0;
+                        Gr <= Rr;
+                        Gi <= Ri;
+                        bad_run <= 3'd0;
+                    end else begin
+                        Rr <= Gr;
+                        Ri <= Gi;
+                        bad_run <= bad_run + 1'b1;
+                    end
                 end else begin
                     Gr <= Rr;
                     Gi <= Ri;
@@ -649,13 +669,15 @@ always @(posedge clk) begin
             6: begin
                 ma <= Ri; mb <= RPr;
                 // reference low-pass over lines (none: this line's burst)
-                if (~rflt) begin
+                if (~rflt | (s_age == 2'd0)) begin
                     Sr <= Rr;
                     Si <= Ri;
                 end else begin
                     Sr <= Sr + sdr_s[18:0];
                     Si <= Si + sdi_s[18:0];
                 end
+                if (s_age != 2'd3)
+                    s_age <= s_age + 1'b1;
             end
             7: begin ma <= Rr; mb <= RPi; end
             8: begin
@@ -960,7 +982,7 @@ end
 integer j;
 initial begin
     ph = 0; corr = 0; st = 0; pv = 0; rpv = 0; vb = 0; RPr = 0; RPi = 0; rot_p = 0; rot_z = 1; rot_h = 7'h55; Sr = 0; Si = 0;
-    Pr = 0; Pi = 0; Rr = 0; Ri = 0; Gr = 0; Gi = 0; gv = 0; bad_run = 0; gdot = 0;
+    Pr = 0; Pi = 0; Rr = 0; Ri = 0; Gr = 0; Gi = 0; gv = 0; bad_run = 0; s_age = 0; gdot = 0;
     w_re = 0; w_im = 0; kill = 1; Rr2 = 0;
     s_cur = 1; s_meas_prev = 0; s_meas_pv = 0; nob_cnt = 0; s_prev = 1;
     nZI = 0; nZQ = 0; zI = 0; zQ = 0; cl_q = 0; cl_loI = 0; cl_loQ = 0; cl_hiI = 0; cl_hiQ = 0; zIo = 0; zQo = 0; h_f = 0; yl_q = 0; yAo = 0;

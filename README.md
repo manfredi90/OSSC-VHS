@@ -168,7 +168,8 @@ from `DS_VERSION` in `software/sys_controller/inc/firmware.h`. See
 Simulations (Verilator / Icarus Verilog): `sim/cvbs` (decoder, PAL / NTSC test
 signals with a VHS timebase model), `sim/scan` (line buffer and frame lock,
 VHS model and splices), `sim/fe` (sync measurement and field parity, missing
-and spurious vsyncs), `sim/fw` (hsync flywheel).
+and spurious vsyncs), `sim/fw` (hsync flywheel),
+`sim/tape` (decoder over many fields of a tape, two versions compared).
 
 
 Credits and license

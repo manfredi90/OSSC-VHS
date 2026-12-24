@@ -1,6 +1,32 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.2.3 (test)
+------------------------------
+
+### Fixed
+- The first 3-12 picture lines without colour in some fields (a flickering
+  bar at the top, most visible in bright scenes; 20-22% of the fields of an
+  original tape, 12% of a home recording, in 1.2.1 and 1.2.2 alike). The
+  burst phase of a tape can jump between two fields. The decoder held the
+  old phase for 6 lines (burst check), then its reference went to the new one
+  through the low-pass over lines, passing near 0 half way: colour killer.
+  With a weak burst this lasted up to the first picture lines. Now, in the
+  lines before the picture, the new phase is taken at the second line and the
+  low-pass restarts from it. NTSC: up to line 23 only (the colorstripe bands,
+  which the burst check is for, start after it).
+
+### Simulated before the build
+- sim/tape (new): the decoder over many fields of a tape (phase jumps, noise,
+  dropouts, weak burst, colorstripe, unsteady sync), 1.2.2 against 1.2.3: no
+  line without colour at the top, the rest of the picture as before.
+
+### Known
+- Original (copy protected) tapes: the last ~8 picture lines are ~1 pixel to
+  the right (not on home recordings). Probably shorter sync pulses, taken for
+  lines out of place. A rule for them made tapes with unsteady sync worse in
+  simulation: left out.
+
 OSSC VHS firmware 1.2.2 (test)
 ------------------------------
 
