@@ -17,7 +17,8 @@ first lines. Since 1.2:
   new one over a few lines, less than 45 degrees a line, and passed the burst
   check while the low-pass reference stayed behind and went through 0. At the
   start of a field the low-pass now restarts also when it is more than 45
-  degrees behind the burst for two lines in a row.
+  degrees behind the burst for two lines in a row. On the test tape: no
+  field without colour at the top in ~7200 (1.2.3: 67 in ~7300).
 
 ### Simulated before the build
 - sim/tape: slides of 120-180 degrees over 4-15 lines: no line without colour
