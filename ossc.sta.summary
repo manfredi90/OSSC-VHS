@@ -1,0 +1,437 @@
+------------------------------------------------------------
+Timing Analyzer Summary
+------------------------------------------------------------
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_tvp_cap'
+Slack : 1.182
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_tvp_high'
+Slack : 1.182
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_5x_postmux'
+Slack : 2.935
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_1x_postmux'
+Slack : 5.965
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'clk27'
+Slack : 8.360
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_5x_out'
+Slack : 9.243
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_1x_out'
+Slack : 12.273
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_tvp_low'
+Slack : 13.304
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_27mhz_postmux'
+Slack : 24.821
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Setup 'pclk_27mhz_out'
+Slack : 31.129
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_tvp_cap'
+Slack : 0.433
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_tvp_high'
+Slack : 0.433
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_tvp_low'
+Slack : 0.433
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'clk27'
+Slack : 0.454
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_1x_postmux'
+Slack : 0.454
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_27mhz_postmux'
+Slack : 0.454
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_5x_postmux'
+Slack : 0.454
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_1x_out'
+Slack : 0.490
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_27mhz_out'
+Slack : 0.490
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Hold 'pclk_5x_out'
+Slack : 0.490
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Recovery 'clk27'
+Slack : 28.546
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Removal 'clk27'
+Slack : 2.252
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_5x_postmux'
+Slack : 7.272
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_5x'
+Slack : 7.545
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_tvp_cap'
+Slack : 8.512
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_tvp_high'
+Slack : 8.512
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_1x_postmux'
+Slack : 8.708
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_5x_out'
+Slack : 10.670
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_1x_out'
+Slack : 13.700
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_tvp_low'
+Slack : 14.573
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'clk27'
+Slack : 17.392
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_27mhz_postmux'
+Slack : 18.215
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_27mhz'
+Slack : 18.488
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'pclk_27mhz_out'
+Slack : 32.556
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'flash_clk'
+Slack : 36.917
+TNS   : 0.000
+
+Type  : Slow 1200mV 85C Model Minimum Pulse Width 'flash_clk_out'
+Slack : 69.593
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_tvp_cap'
+Slack : 2.074
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_tvp_high'
+Slack : 2.074
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_5x_postmux'
+Slack : 3.518
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_1x_postmux'
+Slack : 6.548
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_5x_out'
+Slack : 9.747
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'clk27'
+Slack : 10.144
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_1x_out'
+Slack : 12.777
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_tvp_low'
+Slack : 14.196
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_27mhz_postmux'
+Slack : 25.404
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Setup 'pclk_27mhz_out'
+Slack : 31.633
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_1x_out'
+Slack : 0.348
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_27mhz_out'
+Slack : 0.348
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_5x_out'
+Slack : 0.348
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_tvp_cap'
+Slack : 0.385
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_tvp_high'
+Slack : 0.385
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_tvp_low'
+Slack : 0.385
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'clk27'
+Slack : 0.402
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_1x_postmux'
+Slack : 0.402
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_27mhz_postmux'
+Slack : 0.402
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Hold 'pclk_5x_postmux'
+Slack : 0.402
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Recovery 'clk27'
+Slack : 29.055
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Removal 'clk27'
+Slack : 2.061
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_5x_postmux'
+Slack : 7.272
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_5x'
+Slack : 7.543
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_cap'
+Slack : 8.536
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_high'
+Slack : 8.536
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_1x_postmux'
+Slack : 8.707
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_5x_out'
+Slack : 10.670
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_1x_out'
+Slack : 13.700
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_low'
+Slack : 14.597
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'clk27'
+Slack : 17.440
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz_postmux'
+Slack : 18.215
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz'
+Slack : 18.486
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz_out'
+Slack : 32.556
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'flash_clk'
+Slack : 36.892
+TNS   : 0.000
+
+Type  : Slow 1200mV 0C Model Minimum Pulse Width 'flash_clk_out'
+Slack : 69.593
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_5x_postmux'
+Slack : 9.715
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_5x_out'
+Slack : 10.711
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_tvp_cap'
+Slack : 10.940
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_tvp_high'
+Slack : 10.940
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_1x_postmux'
+Slack : 12.745
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_1x_out'
+Slack : 13.741
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'clk27'
+Slack : 16.389
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_tvp_low'
+Slack : 23.062
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_27mhz_postmux'
+Slack : 31.601
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Setup 'pclk_27mhz_out'
+Slack : 32.597
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_1x_out'
+Slack : 0.101
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_27mhz_out'
+Slack : 0.101
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_5x_out'
+Slack : 0.101
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_tvp_cap'
+Slack : 0.156
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_tvp_high'
+Slack : 0.156
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_tvp_low'
+Slack : 0.156
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_1x_postmux'
+Slack : 0.178
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_27mhz_postmux'
+Slack : 0.178
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'pclk_5x_postmux'
+Slack : 0.178
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Hold 'clk27'
+Slack : 0.187
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Recovery 'clk27'
+Slack : 33.189
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Removal 'clk27'
+Slack : 1.000
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_5x_postmux'
+Slack : 7.322
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_5x'
+Slack : 7.574
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_cap'
+Slack : 8.297
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_high'
+Slack : 8.297
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_1x_postmux'
+Slack : 8.298
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_5x_out'
+Slack : 11.151
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_1x_out'
+Slack : 14.181
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_tvp_low'
+Slack : 14.358
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'clk27'
+Slack : 16.942
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz_postmux'
+Slack : 18.265
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz'
+Slack : 18.517
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'pclk_27mhz_out'
+Slack : 33.037
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'flash_clk'
+Slack : 36.985
+TNS   : 0.000
+
+Type  : Fast 1200mV 0C Model Minimum Pulse Width 'flash_clk_out'
+Slack : 70.074
+TNS   : 0.000
+
+------------------------------------------------------------

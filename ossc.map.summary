@@ -1,0 +1,14 @@
+Analysis & Synthesis Status : Successful - Fri Dec 25 08:43:40 2026
+Quartus Prime Version : 21.1.1 Build 850 06/23/2022 SJ Lite Edition
+Revision Name : ossc
+Top-level Entity Name : ossc
+Family : Cyclone IV E
+Total logic elements : 19,424
+    Total combinational functions : 14,831
+    Dedicated logic registers : 8,878
+Total registers : 8878
+Total pins : 81
+Total virtual pins : 0
+Total memory bits : 343,122
+Embedded Multiplier 9-bit elements : 37
+Total PLLs : 1
