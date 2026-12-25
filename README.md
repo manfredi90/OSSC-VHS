@@ -120,7 +120,8 @@ Menu
 | Sharpness | Off, 1–7 | luma peaking. Default Off |
 | Luma notch | On, Off | colour subcarrier removed from the luma (Off: full bandwidth luma, dot crawl). Default On; always off with S-Video |
 | PAL delay line | On, Off | chroma of two lines averaged (PAL): no Hanover bars. Default On |
-| HDMI range | Full (0-255), Lim. (16-235), Lim. (16-255) | |
+| TX mode (in **Output opt.**) | HDMI (RGB), HDMI (YCbCr444), DVI | default HDMI (RGB). HDMI (YCbCr444) is experimental: the picture of the decoder as it is, without a conversion to RGB |
+| HDMI range | Full (0-255), Lim. (16-235) | RGB output only (YCbCr is always limited range) |
 | H. position / V. position | ±40 / ±12 | moves the picture |
 | Mask left / right | 0–64 px | picture borders shown black (pixels of the 720 wide picture) |
 | Mask top / bottom | 0–40 lines | picture borders shown black (lines of a field) |

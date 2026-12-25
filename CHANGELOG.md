@@ -6,7 +6,9 @@ OSSC VHS firmware 1.3
 
 1.2.1-1.2.3 (test builds, details below) and the last step of the fix of the
 first lines. Since 1.2:
-- YCbCr from the decoder to the HDMI output (1.2.1).
+- YCbCr from the decoder to the HDMI transmitter; YCbCr on the HDMI output
+  with TX mode HDMI (YCbCr444), experimental. The default is still RGB
+  (1.2.1).
 - Every output line and frame of the CEA length, the output clock follows the
   tape (1.2.2).
 - First picture lines without colour in some fields: fixed (1.2.3 and below).
@@ -45,12 +47,6 @@ OSSC VHS firmware 1.2.3 (test)
 - sim/tape (new): the decoder over many fields of a tape (phase jumps, noise,
   dropouts, weak burst, colorstripe, unsteady sync), 1.2.2 against 1.2.3: no
   line without colour at the top, the rest of the picture as before.
-
-### Known
-- Original (copy protected) tapes: the last ~8 picture lines are ~1 pixel to
-  the right (not on home recordings). Probably shorter sync pulses, taken for
-  lines out of place. A rule for them made tapes with unsteady sync worse in
-  simulation: left out.
 
 OSSC VHS firmware 1.2.2 (test)
 ------------------------------
