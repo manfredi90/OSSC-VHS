@@ -1,13 +1,37 @@
 Changelog
 =========
 
+OSSC VHS firmware 1.3
+---------------------
+
+1.2.1-1.2.3 (test builds, details below) and the last step of the fix of the
+first lines. Since 1.2:
+- YCbCr from the decoder to the HDMI output (1.2.1).
+- Every output line and frame of the CEA length, the output clock follows the
+  tape (1.2.2).
+- First picture lines without colour in some fields: fixed (1.2.3 and below).
+
+### Fixed
+- First lines without colour, the cases left in 1.2.3 (about 1 field in 100
+  of the test tape): the burst phase does not jump there, it slides to the
+  new one over a few lines, less than 45 degrees a line, and passed the burst
+  check while the low-pass reference stayed behind and went through 0. At the
+  start of a field the low-pass now restarts also when it is more than 45
+  degrees behind the burst for two lines in a row.
+
+### Simulated before the build
+- sim/tape: slides of 120-180 degrees over 4-15 lines: no line without colour
+  (1.2.3: up to 13 lines). Jumps, dropouts, noise, damaged tape: the same
+  as 1.2.3.
+
 OSSC VHS firmware 1.2.3 (test)
 ------------------------------
 
 ### Fixed
 - The first 3-12 picture lines without colour in some fields (a flickering
-  bar at the top, most visible in bright scenes; 20-22% of the fields of an
-  original tape, 12% of a home recording, in 1.2.1 and 1.2.2 alike). The
+  bar at the top, most visible in bright scenes; ~5% of the fields of an
+  original tape, ~2% of a home recording, in 1.2.1 and 1.2.2 alike; 0.9% of
+  the original tape with 1.2.3). The
   burst phase of a tape can jump between two fields. The decoder held the
   old phase for 6 lines (burst check), then its reference went to the new one
   through the low-pass over lines, passing near 0 half way: colour killer.

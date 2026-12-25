@@ -149,11 +149,11 @@ Known issues and limitations
 * Pause, slow motion and search show the VCR's picture as it is (as on a CRT);
   returning to play takes a moment to lock again (the HDMI link stays up).
 * SECAM is not supported.
-* **Broadcast equipment** (e.g. Blackmagic recorders and converters) expects
-  every line and frame to be exactly the same length and is not supported:
-  to follow the tape without a frame buffer, the output frame length changes
-  slightly from frame to frame. HDMI TVs and consumer capture devices follow
-  it without problems.
+* **Broadcast equipment** (e.g. Blackmagic recorders and converters) is not
+  supported. Since 1.3 every output line and frame has the standard length,
+  but without a frame buffer the output clock follows the tape, and at a
+  splice or a restart one frame is cut. Some of this equipment may still
+  reject it. HDMI TVs and consumer capture devices follow it without problems.
 
 
 Building

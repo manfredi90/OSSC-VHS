@@ -4,7 +4,7 @@ picture lines (the colour phase jumps between fields) and position of every
 line (sync pulses of another width at the end of the fields, unsteady sync
 edges). Compares two versions of the decoder. The band without colour seen on a
 Sony SLV-SE810 (3-12 lines in 12-22% of the fields) is reproduced with a weak
-burst: +burst=0.45.
+burst: +burst=0.6.
     tape.py <decoder A> [<decoder B>] [@case] [+seed=2] [+fields=30]"""
 import numpy as np, subprocess, sys, os, math, tempfile, concurrent.futures as cf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../cvbs')
@@ -15,7 +15,7 @@ def build(rtl):
     subprocess.run(['verilator', '--cc', '--exe', '--build', '-O3', '-CFLAGS', '-O3', '-Wno-fatal', '-Wno-lint', '-Wno-style', '-GSIDE_W=2', '--top-module', 'cvbs_decoder',
                     '--Mdir', n, HERE + '/tb_tape.cpp', os.path.abspath(rtl), '-o', 'tb'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return n + '/tb'
-D = dict(std='pal', fields=12, seed=1, angle=None, jline=12, pull=0, noise=1.5, pnoise=3.0, drop=0.0, narrow=0, nlines=8, lead=0.0, jit=20.0, drift=2000.0, stripe=0, lbias=0, lbl=(0, 0), burst=1.0)
+D = dict(std='pal', fields=12, seed=1, angle=None, jline=12, pull=0, slide=0, noise=1.5, pnoise=3.0, drop=0.0, narrow=0, nlines=8, lead=0.0, jit=20.0, drift=2000.0, stripe=0, lbias=0, lbl=(0, 0), burst=1.0)
 FS = 27e6
 def gen(p):
     """samples, and for every line: true start (samples), colour reference phase"""
@@ -40,6 +40,7 @@ def gen(p):
         # colour phase of the tape: jump at line jline of the field (pull > 0: pulled in over that many lines)
         if l >= p['jline'] or f == 0: ph = ang[f] if (p['pull'] == 0 or f == 0) else ang[f] + (ang[f-1] - ang[f]) * math.exp(-(l - p['jline']) / p['pull'])
         else: ph = ang[f-1]
+        if p['slide'] and f: ph = ang[f-1] + (ang[f] - ang[f-1]) * min(1, max(0, (l - p['jline'] + 1) / p['slide']))
         ph += r.normal(0, p['pnoise']); w = 2 * np.pi * fsc * ta + math.radians(ph); vsw = 1 if (not pal or ln % 2 == 0) else -1
         sw = 4.7e-6
         if p['narrow'] and l >= FL - 2 - p['nlines'] and l < FL - 2: sw -= p['narrow'] * 1e-9
@@ -102,6 +103,7 @@ CASES = [
  ('steady phase', dict(angle=0)), ('random jump, line 12', dict(jline=12)), ('180 degree jump, line 12', dict(angle=180)), ('random jump, line 17', dict(jline=17)), ('random jump, line 20', dict(jline=20)),
  ('random jump, line 0', dict(jline=0)), ('phase pulled in over 6 lines', dict(jline=9, pull=6)), ('phase pulled in over 15 lines', dict(jline=9, pull=15)), ('jump, noisy chroma (12 deg)', dict(pnoise=12, noise=3)), ('steady, noisy chroma (12 deg)', dict(angle=0, pnoise=12, noise=3)),
  ('jump, dropouts 5% of the lines', dict(drop=.05, noise=2.5, pnoise=6)), ('steady, dropouts 5%', dict(angle=0, drop=.05, noise=2.5, pnoise=6)), ('steady, dropouts 20%', dict(angle=0, drop=.2, noise=3, pnoise=8)), ('jump, weak burst', dict(burst=.4, pnoise=8, noise=3)),
+ ('slide 180 degrees over 6 lines', dict(angle=180, slide=6, jline=16, burst=.6)), ('slide 150 degrees over 8 lines', dict(angle=150, slide=8, jline=20, burst=.6)),
  ('NTSC: random jump', dict(std='ntsc', jline=10)), ('NTSC: steady phase', dict(std='ntsc', angle=0)), ('NTSC: colorstripe 4 lines', dict(std='ntsc', angle=0, stripe=4)), ('NTSC: colorstripe 2 lines, jump', dict(std='ntsc', jline=8, stripe=2)), ('PAL-60, jump', dict(std='pal60', jline=10)),
  ('sync 100 ns shorter, last 8', dict(angle=0, narrow=100)), ('sync 180 ns shorter', dict(angle=0, narrow=180)), ('sync 250 ns shorter', dict(angle=0, narrow=250)), ('NTSC: sync 180 ns shorter', dict(std='ntsc', angle=0, narrow=180)),
  ('unsteady sync edge 30 ns', dict(angle=0, lead=30)), ('unsteady sync edge 60 ns', dict(angle=0, lead=60)), ('unsteady sync edge 120 ns', dict(angle=0, lead=120)), ('unsteady 60 ns + sync 180 ns shorter', dict(angle=0, lead=60, narrow=180)),

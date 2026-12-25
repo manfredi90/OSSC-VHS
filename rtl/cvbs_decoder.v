@@ -521,6 +521,8 @@ wire f_start = (st_line[8:5] == 4'h0) & (pal | ~st_line[4] | (st_line[3:2] == 2'
 wire bad_take = f_start ? (bad_run != 3'd0) : (bad_run == 3'd6);
 // lines since the reference was taken anew: 0 = no filter, 1-2 = 1/2, then 1/8
 reg [1:0] s_age;
+reg lag_p;                  // the line before was behind too
+reg lag_chk;                // second pass of the check: this line against the low-pass
 reg s_cur, s_meas, s_meas_prev, s_meas_pv;
 reg [9:0] alt_cnt, bad_cnt;
 reg alt_ok;
@@ -636,14 +638,24 @@ always @(posedge clk) begin
             // last good reference. After 6 such lines in a row the new phase
             // is taken (it really changed, e.g. another source); at the
             // start of a field after one (1.2.3, see bad_take).
-            40: begin ma <= Rr; mb <= Gr; end
-            41: begin ma <= Ri; mb <= Gi; end
-            42: begin t1 <= mres; ma <= Ri; mb <= Gr; end           // Rr*Gr
-            43: begin gdot <= t1 + mres; ma <= Rr; mb <= Gi; end    // + Ri*Gi
+            40: begin ma <= Rr; mb <= lag_chk ? Sr : Gr; end
+            41: begin ma <= Ri; mb <= lag_chk ? Si : Gi; end
+            42: begin t1 <= mres; ma <= Ri; mb <= lag_chk ? Sr : Gr; end           // Rr*Gr
+            43: begin gdot <= t1 + mres; ma <= Rr; mb <= lag_chk ? Si : Gi; end    // + Ri*Gi
             44: t1 <= mres;                                         // Ri*Gr
             45: begin
                 // cross = Ri*Gr - Rr*Gi; bad: dot <= 0 or |cross| > dot
-                if (gv && ((gdot <= 0) || ((t1 - mres) > gdot) || ((mres - t1) > gdot))) begin
+                if (lag_chk) begin
+                    // the low-pass more than 45 degrees behind (the phase
+                    // slides to the new one, less than 45 degrees a line):
+                    // it restarts from this line (1.3)
+                    lag_p <= 1'b0;
+                    if (f_start && (bad_run == 3'd0) && ((gdot <= 0) || ((t1 - mres) > gdot) || ((mres - t1) > gdot))) begin
+                        lag_p <= 1'b1;
+                        if (lag_p)
+                            s_age <= 2'd0;
+                    end
+                end else if (gv && ((gdot <= 0) || ((t1 - mres) > gdot) || ((mres - t1) > gdot))) begin
                     if (bad_take) begin
                         // 1.2.3: the filter restarts from the new phase
                         // (through it the reference went from the old phase
@@ -664,7 +676,8 @@ always @(posedge clk) begin
                     gv <= 1'b1;
                     bad_run <= 3'd0;
                 end
-                st <= 7'd6;
+                lag_chk <= ~lag_chk;
+                st <= lag_chk ? 7'd6 : 7'd40;
             end
             6: begin
                 ma <= Ri; mb <= RPr;
@@ -982,7 +995,7 @@ end
 integer j;
 initial begin
     ph = 0; corr = 0; st = 0; pv = 0; rpv = 0; vb = 0; RPr = 0; RPi = 0; rot_p = 0; rot_z = 1; rot_h = 7'h55; Sr = 0; Si = 0;
-    Pr = 0; Pi = 0; Rr = 0; Ri = 0; Gr = 0; Gi = 0; gv = 0; bad_run = 0; s_age = 0; gdot = 0;
+    Pr = 0; Pi = 0; Rr = 0; Ri = 0; Gr = 0; Gi = 0; gv = 0; bad_run = 0; s_age = 0; lag_chk = 0; lag_p = 0; gdot = 0;
     w_re = 0; w_im = 0; kill = 1; Rr2 = 0;
     s_cur = 1; s_meas_prev = 0; s_meas_pv = 0; nob_cnt = 0; s_prev = 1;
     nZI = 0; nZQ = 0; zI = 0; zQ = 0; cl_q = 0; cl_loI = 0; cl_loQ = 0; cl_hiI = 0; cl_hiQ = 0; zIo = 0; zQo = 0; h_f = 0; yl_q = 0; yAo = 0;
